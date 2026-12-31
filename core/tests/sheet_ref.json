@@ -1,0 +1,1317 @@
+[
+{
+"sheet": {
+"moods": false,
+"views": [
+"face_front",
+"body_front",
+"body_left",
+"body_back"
+],
+"hand_state": "reference",
+"clothing_type": "reference",
+"footwear_state": "reference",
+"style": "none",
+"guide": false,
+"sizing": "auto",
+"body_height": 1120,
+"profile": "high",
+"width": 2208,
+"height": 2048,
+"part_prompts": {},
+"view_prompts": {},
+"refs": []
+},
+"prompt": "Create one character reference sheet from <Picture 1>.\nPreserve the same character design and rendering style across all views.\nWhite background. Each requested view appears once.\nMatch the relative proportions of the head, torso, and legs in <Picture 1> across the full-body views.\nArrange columns from left to right; within a stacked column, read top to bottom:\nFront portrait, complete head and shoulders.\nFull body facing forward, standing, complete figure visible.\nFull body in profile facing image-right, standing, complete figure visible.\nFull body from behind, standing, complete figure visible.",
+"size": [
+3616,
+1792
+]
+},
+{
+"sheet": {
+"moods": false,
+"views": [
+"face_front",
+"face_left",
+"face_right",
+"face_3q_left",
+"face_3q_right",
+"face_back",
+"body_front",
+"body_left",
+"body_back",
+"clothing_front",
+"clothing_back",
+"hands",
+"feet"
+],
+"hand_state": "reference",
+"clothing_type": "reference",
+"footwear_state": "reference",
+"style": "none",
+"guide": false,
+"sizing": "auto",
+"body_height": 672,
+"profile": "current",
+"width": 3840,
+"height": 768,
+"part_prompts": {},
+"view_prompts": {},
+"refs": []
+},
+"prompt": "Create one character reference sheet from <Picture 1>.\nPreserve the same character design and rendering style across all views.\nWhite background. Each requested view appears once.\nMatch the relative proportions of the head, torso, and legs in <Picture 1> across the full-body views.\nArrange four blocks side by side across the canvas, from left to right.\nFar left: six portraits in a two-column, three-row grid. Read each row from left to right.\nTop row: Front portrait, complete head and shoulders. Profile portrait facing image-right, complete head and shoulders.\nMiddle row: Profile portrait facing image-left, complete head and shoulders. Three-quarter portrait facing image-right, complete head and shoulders.\nBottom row: Three-quarter portrait facing image-left, complete head and shoulders. Portrait from behind, complete head and shoulders.\nCenter: three full-body figures side by side, equally tall, with a small margin above and below.\nFrom left to right: Full body facing forward, standing, complete figure visible. Full body in profile facing image-right, standing, complete figure visible. Full body from behind, standing, complete figure visible.\nTo their right: two flat outfit views side by side, front on the left and back on the right.\nExtract the front of the outfit onto a white background. No human. The outfit is flat. Extract the back of the outfit onto a white background. No human. The outfit is flat.\nFar right: hands above footwear. Top: Close-up of both hands, including their coverings when present in the reference. Bottom: Close-up of both feet and their footwear when present in the reference.",
+"size": [
+2912,
+768
+]
+},
+{
+"sheet": {
+"moods": false,
+"views": [
+"face_front",
+"face_left",
+"face_right",
+"face_3q_left",
+"face_3q_right",
+"face_back"
+],
+"hand_state": "reference",
+"clothing_type": "reference",
+"footwear_state": "reference",
+"style": "none",
+"guide": false,
+"sizing": "auto",
+"body_height": 1120,
+"profile": "current",
+"width": 3840,
+"height": 768,
+"part_prompts": {},
+"view_prompts": {},
+"refs": []
+},
+"prompt": "Create one character reference sheet from <Picture 1>.\nPreserve the same character design and rendering style across all views.\nWhite background. Each requested view appears once.\nArrange six portraits in two rows and three columns. Show the complete head and upper shoulders in every portrait at matching scale, with a small white margin above the highest points of the silhouette and plain white space between the portraits.\nIn the upper-left panel, show a front-facing portrait.\nIn the upper-center panel, show a strict side profile with the face pointing toward the left edge of that panel.\nIn the upper-right panel, show a three-quarter portrait angled toward the left edge of that panel.\nIn the lower-left panel, show a strict side profile with the face pointing toward the right edge of that panel.\nIn the lower-center panel, show a three-quarter portrait angled toward the right edge of that panel.\nIn the lower-right panel, show the head viewed directly from behind.",
+"size": [
+1344,
+1280
+]
+},
+{
+"sheet": {
+"moods": false,
+"views": [
+"hands",
+"feet"
+],
+"hand_state": "reference",
+"clothing_type": "reference",
+"footwear_state": "reference",
+"style": "none",
+"guide": false,
+"sizing": "auto",
+"body_height": 672,
+"profile": "current",
+"width": 2208,
+"height": 1280,
+"part_prompts": {},
+"view_prompts": {},
+"refs": []
+},
+"prompt": "Create exactly two borderless close-up views from <Picture 1>, one above the other on a white canvas. Leave a clear band of blank white space between the views.\nMatch the rendering style of <Picture 1>.\nUpper half: Close-up of both hands, including their coverings when present in the reference.\nLower half: Close-up of both feet and their footwear when present in the reference.",
+"size": [
+448,
+768
+]
+},
+{
+"sheet": {
+"moods": false,
+"views": [
+"clothing_front",
+"clothing_back"
+],
+"hand_state": "reference",
+"clothing_type": "reference",
+"footwear_state": "reference",
+"style": "none",
+"guide": false,
+"sizing": "auto",
+"body_height": 672,
+"profile": "high",
+"width": 1024,
+"height": 2048,
+"part_prompts": {},
+"view_prompts": {},
+"refs": []
+},
+"prompt": "Create one outfit reference sheet from <Picture 1>.\nPreserve the same outfit design and rendering style across all views.\nWhite background. Each requested view appears once.\nArrange columns from left to right; within a stacked column, read top to bottom:\nExtract the front of the outfit onto a white background. No human. The outfit is flat.\nExtract the back of the outfit onto a white background. No human. The outfit is flat.",
+"size": [
+928,
+1056
+]
+},
+{
+"sheet": {
+"moods": false,
+"views": [
+"body_back",
+"body_front",
+"body_left",
+"face_front",
+"face_left",
+"feet",
+"hands"
+],
+"hand_state": "reference",
+"clothing_type": "reference",
+"footwear_state": "reference",
+"style": "none",
+"guide": false,
+"sizing": "auto",
+"body_height": 1344,
+"profile": "current",
+"width": 3840,
+"height": 768,
+"part_prompts": {},
+"view_prompts": {},
+"refs": []
+},
+"prompt": "Create one character reference sheet from <Picture 1>.\nPreserve the same character design and rendering style across all views.\nWhite background. Each requested view appears once.\nMatch the relative proportions of the head, torso, and legs in <Picture 1> across the full-body views.\nArrange columns from left to right; within a stacked column, read top to bottom:\nFront portrait, complete head and shoulders. / Profile portrait facing image-right, complete head and shoulders.\nFull body facing forward, standing, complete figure visible.\nFull body in profile facing image-right, standing, complete figure visible.\nFull body from behind, standing, complete figure visible.\nClose-up of both hands, including their coverings when present in the reference. / Close-up of both feet and their footwear when present in the reference.",
+"size": [
+3904,
+1536
+]
+},
+{
+"sheet": {
+"moods": false,
+"views": [
+"body_back",
+"body_front",
+"body_left",
+"face_front",
+"face_left"
+],
+"hand_state": "reference",
+"clothing_type": "reference",
+"footwear_state": "reference",
+"style": "none",
+"guide": false,
+"sizing": "auto",
+"body_height": 896,
+"profile": "current",
+"width": 3840,
+"height": 2048,
+"part_prompts": {},
+"view_prompts": {},
+"refs": []
+},
+"prompt": "Create one character reference sheet from <Picture 1>.\nPreserve the same character design and rendering style across all views.\nWhite background. Each requested view appears once.\nMatch the relative proportions of the head, torso, and legs in <Picture 1> across the full-body views.\nArrange columns from left to right; within a stacked column, read top to bottom:\nFront portrait, complete head and shoulders.\nProfile portrait facing image-right, complete head and shoulders.\nFull body facing forward, standing, complete figure visible.\nFull body in profile facing image-right, standing, complete figure visible.\nFull body from behind, standing, complete figure visible.",
+"size": [
+2560,
+1024
+]
+},
+{
+"sheet": {
+"moods": false,
+"views": [
+"face_front"
+],
+"hand_state": "reference",
+"clothing_type": "reference",
+"footwear_state": "reference",
+"style": "none",
+"guide": false,
+"sizing": "auto",
+"body_height": 1344,
+"profile": "current",
+"width": 1024,
+"height": 768,
+"part_prompts": {},
+"view_prompts": {},
+"refs": []
+},
+"prompt": "Create a single centered illustration of the character from <Picture 1>. Front portrait, complete head and shoulders. Preserve the character design and rendering style. Plain white background.",
+"size": [
+864,
+1536
+]
+},
+{
+"sheet": {
+"moods": false,
+"views": [
+"face_left"
+],
+"hand_state": "reference",
+"clothing_type": "reference",
+"footwear_state": "reference",
+"style": "none",
+"guide": false,
+"sizing": "auto",
+"body_height": 896,
+"profile": "max_8mp",
+"width": 2208,
+"height": 768,
+"part_prompts": {},
+"view_prompts": {},
+"refs": []
+},
+"prompt": "Create a single centered illustration of the character from <Picture 1>. Profile portrait facing image-right, complete head and shoulders. Preserve the character design and rendering style. Plain white background.",
+"size": [
+2112,
+3744
+]
+},
+{
+"sheet": {
+"moods": false,
+"views": [
+"face_right"
+],
+"hand_state": "reference",
+"clothing_type": "reference",
+"footwear_state": "reference",
+"style": "none",
+"guide": false,
+"sizing": "auto",
+"body_height": 672,
+"profile": "max_8mp",
+"width": 3840,
+"height": 2048,
+"part_prompts": {},
+"view_prompts": {},
+"refs": []
+},
+"prompt": "Create a single centered illustration of the character from <Picture 1>. Profile portrait facing image-left, complete head and shoulders. Preserve the character design and rendering style. Plain white background.",
+"size": [
+2144,
+3680
+]
+},
+{
+"sheet": {
+"moods": false,
+"views": [
+"face_3q_left"
+],
+"hand_state": "reference",
+"clothing_type": "reference",
+"footwear_state": "reference",
+"style": "none",
+"guide": false,
+"sizing": "auto",
+"body_height": 896,
+"profile": "current",
+"width": 3840,
+"height": 2048,
+"part_prompts": {},
+"view_prompts": {},
+"refs": []
+},
+"prompt": "Create a single centered illustration of the character from <Picture 1>. Three-quarter portrait facing image-right, complete head and shoulders. Preserve the character design and rendering style. Plain white background.",
+"size": [
+576,
+1024
+]
+},
+{
+"sheet": {
+"moods": false,
+"views": [
+"face_3q_right"
+],
+"hand_state": "reference",
+"clothing_type": "reference",
+"footwear_state": "reference",
+"style": "none",
+"guide": false,
+"sizing": "auto",
+"body_height": 896,
+"profile": "max_8mp",
+"width": 1024,
+"height": 2048,
+"part_prompts": {},
+"view_prompts": {},
+"refs": []
+},
+"prompt": "Create a single centered illustration of the character from <Picture 1>. Three-quarter portrait facing image-left, complete head and shoulders. Preserve the character design and rendering style. Plain white background.",
+"size": [
+2112,
+3744
+]
+},
+{
+"sheet": {
+"moods": false,
+"views": [
+"face_back"
+],
+"hand_state": "reference",
+"clothing_type": "reference",
+"footwear_state": "reference",
+"style": "none",
+"guide": false,
+"sizing": "auto",
+"body_height": 672,
+"profile": "current",
+"width": 3840,
+"height": 768,
+"part_prompts": {},
+"view_prompts": {},
+"refs": []
+},
+"prompt": "Create a single centered illustration of the character from <Picture 1>. Portrait from behind, complete head and shoulders. Preserve the character design and rendering style. Plain white background.",
+"size": [
+448,
+768
+]
+},
+{
+"sheet": {
+"moods": false,
+"views": [
+"body_front"
+],
+"hand_state": "reference",
+"clothing_type": "reference",
+"footwear_state": "reference",
+"style": "none",
+"guide": false,
+"sizing": "auto",
+"body_height": 1344,
+"profile": "max_16mp",
+"width": 2208,
+"height": 1280,
+"part_prompts": {},
+"view_prompts": {},
+"refs": []
+},
+"prompt": "Create a single centered illustration of the character from <Picture 1>. Match the relative proportions of the head, torso, and legs in <Picture 1> in the full-body view. Full body facing forward, standing, complete figure visible. Preserve the character design and rendering style. Plain white background. Keep a small margin around the complete figure.",
+"size": [
+2816,
+5632
+]
+},
+{
+"sheet": {
+"moods": false,
+"views": [
+"body_left"
+],
+"hand_state": "reference",
+"clothing_type": "reference",
+"footwear_state": "reference",
+"style": "none",
+"guide": false,
+"sizing": "auto",
+"body_height": 1344,
+"profile": "max_8mp",
+"width": 2208,
+"height": 768,
+"part_prompts": {},
+"view_prompts": {},
+"refs": []
+},
+"prompt": "Create a single centered illustration of the character from <Picture 1>. Match the relative proportions of the head, torso, and legs in <Picture 1> in the full-body view. Full body in profile facing image-right, standing, complete figure visible. Preserve the character design and rendering style. Plain white background. Keep a small margin around the complete figure.",
+"size": [
+1984,
+4000
+]
+},
+{
+"sheet": {
+"moods": false,
+"views": [
+"body_back"
+],
+"hand_state": "reference",
+"clothing_type": "reference",
+"footwear_state": "reference",
+"style": "none",
+"guide": false,
+"sizing": "auto",
+"body_height": 896,
+"profile": "high",
+"width": 1024,
+"height": 2048,
+"part_prompts": {},
+"view_prompts": {},
+"refs": []
+},
+"prompt": "Create a single centered illustration of the character from <Picture 1>. Match the relative proportions of the head, torso, and legs in <Picture 1> in the full-body view. Full body from behind, standing, complete figure visible. Preserve the character design and rendering style. Plain white background. Keep a small margin around the complete figure.",
+"size": [
+704,
+1440
+]
+},
+{
+"sheet": {
+"moods": false,
+"views": [
+"clothing_front"
+],
+"hand_state": "reference",
+"clothing_type": "reference",
+"footwear_state": "reference",
+"style": "none",
+"guide": false,
+"sizing": "auto",
+"body_height": 1120,
+"profile": "max_16mp",
+"width": 2208,
+"height": 2048,
+"part_prompts": {},
+"view_prompts": {},
+"refs": []
+},
+"prompt": "Create a single centered illustration of the outfit from <Picture 1>. Extract the front of the outfit onto a white background. No human. The outfit is flat. Preserve the outfit design and rendering style. Plain white background.",
+"size": [
+2752,
+5792
+]
+},
+{
+"sheet": {
+"moods": false,
+"views": [
+"clothing_back"
+],
+"hand_state": "reference",
+"clothing_type": "reference",
+"footwear_state": "reference",
+"style": "none",
+"guide": false,
+"sizing": "auto",
+"body_height": 1344,
+"profile": "max_8mp",
+"width": 3840,
+"height": 768,
+"part_prompts": {},
+"view_prompts": {},
+"refs": []
+},
+"prompt": "Create a single centered illustration of the outfit from <Picture 1>. Extract the back of the outfit onto a white background. No human. The outfit is flat. Preserve the outfit design and rendering style. Plain white background.",
+"size": [
+1952,
+4064
+]
+},
+{
+"sheet": {
+"moods": false,
+"views": [
+"hands"
+],
+"hand_state": "reference",
+"clothing_type": "reference",
+"footwear_state": "reference",
+"style": "none",
+"guide": false,
+"sizing": "auto",
+"body_height": 672,
+"profile": "max_16mp",
+"width": 1024,
+"height": 1280,
+"part_prompts": {},
+"view_prompts": {},
+"refs": []
+},
+"prompt": "Create a single centered detail illustration from <Picture 1>. Close-up of both hands, including their coverings when present in the reference. Preserve the character design and rendering style. Plain white background.",
+"size": [
+3040,
+5216
+]
+},
+{
+"sheet": {
+"moods": false,
+"views": [
+"feet"
+],
+"hand_state": "reference",
+"clothing_type": "reference",
+"footwear_state": "reference",
+"style": "none",
+"guide": false,
+"sizing": "auto",
+"body_height": 896,
+"profile": "max_16mp",
+"width": 2208,
+"height": 768,
+"part_prompts": {},
+"view_prompts": {},
+"refs": []
+},
+"prompt": "Create a single centered detail illustration from <Picture 1>. Close-up of both feet and their footwear when present in the reference. Preserve the character design and rendering style. Plain white background.",
+"size": [
+2976,
+5312
+]
+},
+{
+"sheet": {
+"moods": false,
+"views": [
+"face_right"
+],
+"hand_state": "bare",
+"clothing_type": "reference",
+"footwear_state": "reference",
+"style": "photo",
+"guide": false,
+"sizing": "manual",
+"body_height": 1120,
+"profile": "max_16mp",
+"width": 2208,
+"height": 2048,
+"part_prompts": {
+"back_clothing": "word back_clothing",
+"face": "word face"
+},
+"view_prompts": {},
+"refs": [
+{
+"file": "a.png",
+"role": "clothing"
+}
+]
+},
+"prompt": "Create a single centered illustration of the character from <Picture 1>. Follow selected settings first, then compatible part instructions, then dedicated references. If dedicated references for the same role conflict, prefer the later input. Profile portrait facing image-left, complete head and shoulders. Use <Picture 2> for outfit. word face Preserve the character design. Plain white background. Apply photographic rendering with realistic surface shading.",
+"size": [
+2208,
+2048
+]
+},
+{
+"sheet": {
+"moods": false,
+"views": [
+"face_3q_right",
+"body_back",
+"body_front",
+"face_right",
+"face_front",
+"face_back"
+],
+"hand_state": "reference",
+"clothing_type": "reference",
+"footwear_state": "reference",
+"style": "none",
+"guide": false,
+"sizing": "auto",
+"body_height": 1344,
+"profile": "current",
+"width": 3840,
+"height": 768,
+"part_prompts": {},
+"view_prompts": {},
+"refs": [
+{
+"file": "a.png",
+"role": "hands"
+},
+{
+"file": "a.png",
+"role": "head"
+},
+{
+"file": "a.png",
+"role": "head"
+}
+]
+},
+"prompt": "Create one character reference sheet from <Picture 1>.\nPreserve the same character design and rendering style across all views.\nWhite background. Each requested view appears once.\nMatch the relative proportions of the head, torso, and legs in <Picture 1> across the full-body views.\nFollow selected settings first, then compatible part instructions, then dedicated references. If dedicated references for the same role conflict, prefer the later input.\nArrange columns from left to right; within a stacked column, read top to bottom:\nFront portrait, complete head and shoulders. Use <Picture 3> for head appearance. Use <Picture 4> for head appearance. / Three-quarter portrait facing image-left, complete head and shoulders. Use <Picture 3> for head appearance. Use <Picture 4> for head appearance.\nProfile portrait facing image-left, complete head and shoulders. Use <Picture 3> for head appearance. Use <Picture 4> for head appearance. / Portrait from behind, complete head and shoulders. Use <Picture 3> for head appearance. Use <Picture 4> for head appearance.\nFull body facing forward, standing, complete figure visible. Use <Picture 2> for hands and gloves. Use <Picture 3> for head appearance. Use <Picture 4> for head appearance.\nFull body from behind, standing, complete figure visible. Use <Picture 2> for hands and gloves. Use <Picture 3> for head appearance. Use <Picture 4> for head appearance.",
+"size": [
+3040,
+1536
+]
+},
+{
+"sheet": {
+"moods": true,
+"views": [
+"face_back"
+],
+"hand_state": "reference",
+"clothing_type": "reference",
+"footwear_state": "reference",
+"style": "none",
+"guide": true,
+"sizing": "manual",
+"body_height": 1120,
+"profile": "high",
+"width": 1024,
+"height": 1280,
+"part_prompts": {},
+"view_prompts": {},
+"refs": [
+{
+"file": "a.png",
+"role": "clothing"
+},
+{
+"file": "a.png",
+"role": "clothing_front"
+}
+]
+},
+"prompt": "Create one expression sheet of the same character from <Picture 1>. Show exactly six front-facing portraits in three columns and two rows.\nShow the complete head and upper shoulders in every portrait at matching scale, with a small white margin above the highest points of the silhouette and plain white space between the portraits.\nKeep the character’s identity, colors, eye colors where visible, markings, and design details consistent. Keep the same head orientation, crop, and scale. Express each emotion using the features the character has.\nUse the six pale areas in <Picture 2> for portrait placement.\nUse <Picture 3> for outfit.\nUse <Picture 4> for front of the outfit.\nThe upper-left portrait. Show a calm, neutral expression.\nThe upper-center portrait. Show a joyful smile expression.\nThe upper-right portrait. Show a surprised expression.\nThe lower-left portrait. Show a fierce, angry glare expression.\nThe lower-center portrait. Show a sad, sobbing expression.\nThe lower-right portrait. Show a frightened, trembling expression.\nPlain white background and white gaps between portraits. Omit text, symbols, and borders.\nMatch the rendering style of <Picture 1>.",
+"size": [
+1024,
+1280
+]
+},
+{
+"sheet": {
+"moods": false,
+"views": [
+"clothing_back",
+"face_right",
+"face_3q_left",
+"face_3q_right",
+"body_front"
+],
+"hand_state": "reference",
+"clothing_type": "reference",
+"footwear_state": "shod",
+"style": "colored_pencil",
+"guide": false,
+"sizing": "auto",
+"body_height": 672,
+"profile": "max_16mp",
+"width": 2208,
+"height": 2048,
+"part_prompts": {
+"lower_body": "word lower_body",
+"back_clothing": "word back_clothing"
+},
+"view_prompts": {},
+"refs": [
+{
+"file": "a.png",
+"role": "clothing"
+},
+{
+"file": "a.png",
+"role": "clothing_back"
+}
+]
+},
+"prompt": "Create one character reference sheet from <Picture 1>.\nPreserve the same character design across all views.\nWhite background. Each requested view appears once.\nMatch the relative proportions of the head, torso, and legs in <Picture 1> across the full-body views.\nFollow selected settings first, then compatible part instructions, then dedicated references. If dedicated references for the same role conflict, prefer the later input.\nArrange columns from left to right; within a stacked column, read top to bottom:\nProfile portrait facing image-left, complete head and shoulders. Use <Picture 2> for outfit. / Three-quarter portrait facing image-left, complete head and shoulders. Use <Picture 2> for outfit.\nThree-quarter portrait facing image-right, complete head and shoulders. Use <Picture 2> for outfit.\nFull body facing forward, standing, complete figure visible. Feet wearing footwear. Use <Picture 2> for outfit. word lower_body\nExtract the back of the outfit onto a white background. No human. The outfit is flat. Use <Picture 2> for outfit. Use <Picture 3> for back of the outfit. word back_clothing word lower_body\nApply colored-pencil strokes and shading.",
+"size": [
+5568,
+2848
+]
+},
+{
+"sheet": {
+"moods": false,
+"views": [
+"face_3q_left"
+],
+"hand_state": "reference",
+"clothing_type": "reference",
+"footwear_state": "reference",
+"style": "none",
+"guide": false,
+"sizing": "manual",
+"body_height": 672,
+"profile": "current",
+"width": 1024,
+"height": 1280,
+"part_prompts": {},
+"view_prompts": {
+"expression_anger": "",
+"expression_joy": "",
+"face_left": ""
+},
+"refs": []
+},
+"prompt": "Create a single centered illustration of the character from <Picture 1>. Three-quarter portrait facing image-right, complete head and shoulders. Preserve the character design and rendering style. Plain white background.",
+"size": [
+1024,
+1280
+]
+},
+{
+"sheet": {
+"moods": true,
+"views": [
+"face_3q_left",
+"face_front"
+],
+"hand_state": "reference",
+"clothing_type": "reference",
+"footwear_state": "shod",
+"style": "watercolor",
+"guide": false,
+"sizing": "auto",
+"body_height": 1344,
+"profile": "current",
+"width": 2208,
+"height": 2048,
+"part_prompts": {
+"hands": "word hands",
+"back_clothing": "word back_clothing"
+},
+"view_prompts": {},
+"refs": [
+{
+"file": "a.png",
+"role": "footwear"
+},
+{
+"file": "a.png",
+"role": "face"
+},
+{
+"file": "a.png",
+"role": "hands"
+}
+]
+},
+"prompt": "Create one expression sheet of the same character from <Picture 1>. Show exactly six front-facing portraits in three columns and two rows.\nShow the complete head and upper shoulders in every portrait at matching scale, with a small white margin above the highest points of the silhouette and plain white space between the portraits.\nKeep the character’s identity, colors, eye colors where visible, markings, and design details consistent. Keep the same head orientation, crop, and scale. Express each emotion using the features the character has.\nUse <Picture 3> for facial appearance.\n<Picture 2> has role footwear, but no eligible part is visible in the selected views. Ignore it for appearance changes.\n<Picture 4> has role hands, but no eligible part is visible in the selected views. Ignore it for appearance changes.\nThe upper-left portrait. Show a calm, neutral expression.\nThe upper-center portrait. Show a joyful smile expression.\nThe upper-right portrait. Show a surprised expression.\nThe lower-left portrait. Show a fierce, angry glare expression.\nThe lower-center portrait. Show a sad, sobbing expression.\nThe lower-right portrait. Show a frightened, trembling expression.\nPlain white background and white gaps between portraits. Omit text, symbols, and borders.\nApply watercolor pigment shading while retaining clear character contours.",
+"size": [
+1600,
+1536
+]
+},
+{
+"sheet": {
+"moods": false,
+"views": [
+"clothing_front",
+"clothing_back"
+],
+"hand_state": "reference",
+"clothing_type": "reference",
+"footwear_state": "reference",
+"style": "none",
+"guide": true,
+"sizing": "auto",
+"body_height": 672,
+"profile": "max_8mp",
+"width": 3840,
+"height": 768,
+"part_prompts": {},
+"view_prompts": {},
+"refs": [
+{
+"file": "a.png",
+"role": "hands"
+},
+{
+"file": "a.png",
+"role": "hands"
+}
+]
+},
+"prompt": "Create one outfit reference sheet from <Picture 1>.\nPreserve the same outfit design and rendering style across all views.\nWhite background. Each requested view appears once.\n<Picture 2> supplies the arrangement and viewing directions. Render the finished outfit from <Picture 1> at a clear, generous scale in each area.\n<Picture 3> has role hands, but no eligible part is visible in the selected views. Ignore it for appearance changes.\n<Picture 4> has role hands, but no eligible part is visible in the selected views. Ignore it for appearance changes.\nFollow selected settings first, then compatible part instructions, then dedicated references. If dedicated references for the same role conflict, prefer the later input.\nArrange columns from left to right; within a stacked column, read top to bottom:\nExtract the front of the outfit onto a white background. No human. The outfit is flat.\nExtract the back of the outfit onto a white background. No human. The outfit is flat.",
+"size": [
+2624,
+3008
+]
+},
+{
+"sheet": {
+"moods": false,
+"views": [
+"face_front",
+"face_left",
+"face_right",
+"face_3q_left",
+"face_3q_right",
+"face_back",
+"body_front",
+"body_left",
+"body_back",
+"clothing_front",
+"clothing_back",
+"hands",
+"feet"
+],
+"hand_state": "reference",
+"clothing_type": "pants",
+"footwear_state": "unshod",
+"style": "none",
+"guide": false,
+"sizing": "auto",
+"body_height": 896,
+"profile": "max_8mp",
+"width": 1024,
+"height": 2048,
+"part_prompts": {},
+"view_prompts": {},
+"refs": []
+},
+"prompt": "Create one character reference sheet from <Picture 1>.\nPreserve the same character design and rendering style across all views.\nWhite background. Each requested view appears once.\nMatch the relative proportions of the head, torso, and legs in <Picture 1> across the full-body views.\nArrange four blocks side by side across the canvas, from left to right.\nFar left: six portraits in a two-column, three-row grid. Read each row from left to right.\nTop row: Front portrait, complete head and shoulders. Profile portrait facing image-right, complete head and shoulders.\nMiddle row: Profile portrait facing image-left, complete head and shoulders. Three-quarter portrait facing image-right, complete head and shoulders.\nBottom row: Three-quarter portrait facing image-left, complete head and shoulders. Portrait from behind, complete head and shoulders.\nCenter: three full-body figures side by side, equally tall, with a small margin above and below.\nFrom left to right: Full body facing forward, standing, complete figure visible. Trousers for the lower garment. Shoes removed; retain reference socks or tights. Full body in profile facing image-right, standing, complete figure visible. Trousers for the lower garment. Shoes removed; retain reference socks or tights. Full body from behind, standing, complete figure visible. Trousers for the lower garment. Shoes removed; retain reference socks or tights.\nTo their right: two flat outfit views side by side, front on the left and back on the right.\nExtract the front of the outfit onto a white background. No human. The outfit is flat. Trousers for the lower garment. Extract the back of the outfit onto a white background. No human. The outfit is flat. Trousers for the lower garment.\nFar right: hands above footwear. Top: Close-up of both hands, including their coverings when present in the reference. Bottom: Close-up of both feet. Shoes removed; retain reference socks or tights.",
+"size": [
+5472,
+1440
+]
+},
+{
+"sheet": {
+"moods": false,
+"views": [
+"hands",
+"clothing_front"
+],
+"hand_state": "reference",
+"clothing_type": "reference",
+"footwear_state": "reference",
+"style": "none",
+"guide": false,
+"sizing": "auto",
+"body_height": 1120,
+"profile": "current",
+"width": 1024,
+"height": 1280,
+"part_prompts": {
+"back_clothing": "word back_clothing",
+"footwear": "word footwear"
+},
+"view_prompts": {
+"expression_joy": "mine expression_joy",
+"body_front": "mine body_front",
+"face_back": "mine face_back"
+},
+"refs": [
+{
+"file": "a.png",
+"role": "same_character"
+},
+{
+"file": "a.png",
+"role": "clothing_front"
+}
+]
+},
+"prompt": "Create one character reference sheet from <Picture 1>.\nPreserve the same character design and rendering style across all views.\nWhite background. Each requested view appears once.\n<Picture 2> supplements the same character's appearance.\nFollow selected settings first, then compatible part instructions, then dedicated references. If dedicated references for the same role conflict, prefer the later input.\nArrange columns from left to right; within a stacked column, read top to bottom:\nExtract the front of the outfit onto a white background. No human. The outfit is flat. Use <Picture 3> for front of the outfit.\nClose-up of both hands, including their coverings when present in the reference.",
+"size": [
+1216,
+1280
+]
+},
+{
+"sheet": {
+"moods": false,
+"views": [
+"clothing_front",
+"clothing_back",
+"face_front",
+"body_back",
+"feet",
+"body_front",
+"face_3q_right",
+"face_left"
+],
+"hand_state": "bare",
+"clothing_type": "pants",
+"footwear_state": "reference",
+"style": "none",
+"guide": true,
+"sizing": "auto",
+"body_height": 672,
+"profile": "max_8mp",
+"width": 1024,
+"height": 1280,
+"part_prompts": {
+"lower_body": "word lower_body",
+"footwear": "word footwear"
+},
+"view_prompts": {},
+"refs": []
+},
+"prompt": "Create one character reference sheet from <Picture 1>.\nPreserve the same character design and rendering style across all views.\nWhite background. Each requested view appears once.\nMatch the relative proportions of the head, torso, and legs in <Picture 1> across the full-body views.\n<Picture 2> supplies the arrangement and viewing directions. Render the finished character from <Picture 1> at a clear, generous scale in each area.\nArrange columns from left to right; within a stacked column, read top to bottom:\nFront portrait, complete head and shoulders. / Three-quarter portrait facing image-left, complete head and shoulders.\nProfile portrait facing image-right, complete head and shoulders.\nFull body facing forward, standing, complete figure visible. Bare hands. Trousers for the lower garment. word lower_body word footwear\nFull body from behind, standing, complete figure visible. Bare hands. Trousers for the lower garment. word lower_body word footwear\nExtract the front of the outfit onto a white background. No human. The outfit is flat. Trousers for the lower garment. word lower_body\nExtract the back of the outfit onto a white background. No human. The outfit is flat. Trousers for the lower garment. word lower_body\nClose-up of both feet and their footwear when present in the reference. word footwear",
+"size": [
+5152,
+1536
+]
+},
+{
+"sheet": {
+"moods": false,
+"views": [
+"clothing_front",
+"feet",
+"face_back",
+"body_front",
+"body_back",
+"face_right"
+],
+"hand_state": "reference",
+"clothing_type": "skirt_robe",
+"footwear_state": "reference",
+"style": "none",
+"guide": false,
+"sizing": "auto",
+"body_height": 672,
+"profile": "current",
+"width": 1024,
+"height": 768,
+"part_prompts": {
+"other": "word other",
+"lower_body": "word lower_body"
+},
+"view_prompts": {},
+"refs": [
+{
+"file": "a.png",
+"role": "same_character"
+}
+]
+},
+"prompt": "Create one character reference sheet from <Picture 1>.\nPreserve the same character design and rendering style across all views.\nWhite background. Each requested view appears once.\nMatch the relative proportions of the head, torso, and legs in <Picture 1> across the full-body views.\n<Picture 2> supplements the same character's appearance.\nFollow selected settings first, then compatible part instructions, then dedicated references. If dedicated references for the same role conflict, prefer the later input.\nArrange columns from left to right; within a stacked column, read top to bottom:\nProfile portrait facing image-left, complete head and shoulders. word other\nPortrait from behind, complete head and shoulders. word other\nFull body facing forward, standing, complete figure visible. Skirt or robe for the lower garment. word lower_body word other\nFull body from behind, standing, complete figure visible. Skirt or robe for the lower garment. word lower_body word other\nExtract the front of the outfit onto a white background. No human. The outfit is flat. Skirt or robe for the lower garment. word lower_body word other\nClose-up of both feet and their footwear when present in the reference. word other",
+"size": [
+2240,
+768
+]
+},
+{
+"sheet": {
+"moods": false,
+"views": [
+"body_back",
+"body_front",
+"body_left",
+"face_front",
+"face_left",
+"feet",
+"hands"
+],
+"hand_state": "reference",
+"clothing_type": "reference",
+"footwear_state": "reference",
+"style": "gouache",
+"guide": false,
+"sizing": "auto",
+"body_height": 896,
+"profile": "high",
+"width": 3840,
+"height": 1280,
+"part_prompts": {},
+"view_prompts": {},
+"refs": [
+{
+"file": "a.png",
+"role": "head"
+}
+]
+},
+"prompt": "Create one character reference sheet from <Picture 1>.\nPreserve the same character design across all views.\nWhite background. Each requested view appears once.\nMatch the relative proportions of the head, torso, and legs in <Picture 1> across the full-body views.\nFollow selected settings first, then compatible part instructions, then dedicated references. If dedicated references for the same role conflict, prefer the later input.\nArrange columns from left to right; within a stacked column, read top to bottom:\nFront portrait, complete head and shoulders. Use <Picture 2> for head appearance. / Profile portrait facing image-right, complete head and shoulders. Use <Picture 2> for head appearance.\nFull body facing forward, standing, complete figure visible. Use <Picture 2> for head appearance.\nFull body in profile facing image-right, standing, complete figure visible. Use <Picture 2> for head appearance.\nFull body from behind, standing, complete figure visible. Use <Picture 2> for head appearance.\nClose-up of both hands, including their coverings when present in the reference. / Close-up of both feet and their footwear when present in the reference.\nApply opaque gouache-style color fills and brushwork.",
+"size": [
+3680,
+1440
+]
+},
+{
+"sheet": {
+"moods": false,
+"views": [
+"body_back",
+"body_front",
+"body_left",
+"face_front",
+"face_left"
+],
+"hand_state": "bare",
+"clothing_type": "short_skirt",
+"footwear_state": "reference",
+"style": "realistic_painting",
+"guide": true,
+"sizing": "auto",
+"body_height": 896,
+"profile": "current",
+"width": 3840,
+"height": 1280,
+"part_prompts": {},
+"view_prompts": {},
+"refs": [
+{
+"file": "a.png",
+"role": "hands"
+},
+{
+"file": "a.png",
+"role": "same_character"
+},
+{
+"file": "a.png",
+"role": "clothing_back"
+}
+]
+},
+"prompt": "Create one character reference sheet from <Picture 1>.\nPreserve the same character design across all views.\nWhite background. Each requested view appears once.\nMatch the relative proportions of the head, torso, and legs in <Picture 1> across the full-body views.\n<Picture 2> supplies the arrangement and viewing directions. Render the finished character from <Picture 1> at a clear, generous scale in each area.\n<Picture 4> supplements the same character's appearance.\nFollow selected settings first, then compatible part instructions, then dedicated references. If dedicated references for the same role conflict, prefer the later input.\nArrange columns from left to right; within a stacked column, read top to bottom:\nFront portrait, complete head and shoulders.\nProfile portrait facing image-right, complete head and shoulders.\nFull body facing forward, standing, complete figure visible. Bare hands. Match the separate short skirt from <Picture 1> and keep its reference hem. Use <Picture 3> for hands and gloves.\nFull body in profile facing image-right, standing, complete figure visible. Bare hands. Match the separate short skirt from <Picture 1> and keep its reference hem. Use <Picture 3> for hands and gloves. Use <Picture 5> for back of the outfit.\nFull body from behind, standing, complete figure visible. Bare hands. Match the separate short skirt from <Picture 1> and keep its reference hem. Use <Picture 3> for hands and gloves. Use <Picture 5> for back of the outfit.\nApply realistic painted rendering.",
+"size": [
+2560,
+1024
+]
+},
+{
+"sheet": {
+"moods": false,
+"views": [
+"hands",
+"feet"
+],
+"hand_state": "reference",
+"clothing_type": "reference",
+"footwear_state": "reference",
+"style": "3d",
+"guide": false,
+"sizing": "auto",
+"body_height": 672,
+"profile": "high",
+"width": 1024,
+"height": 768,
+"part_prompts": {},
+"view_prompts": {
+"face_back": "",
+"clothing_back": "",
+"face_front": ""
+},
+"refs": []
+},
+"prompt": "Create exactly two borderless close-up views from <Picture 1>, one above the other on a white canvas. Leave a clear band of blank white space between the views.\nUpper half: Close-up of both hands, including their coverings when present in the reference.\nLower half: Close-up of both feet and their footwear when present in the reference.\nApply three-dimensional rendered surface shading.",
+"size": [
+608,
+1056
+]
+},
+{
+"sheet": {
+"moods": false,
+"views": [
+"clothing_front"
+],
+"hand_state": "reference",
+"clothing_type": "skirt_robe",
+"footwear_state": "reference",
+"style": "none",
+"guide": false,
+"sizing": "auto",
+"body_height": 1120,
+"profile": "high",
+"width": 1024,
+"height": 768,
+"part_prompts": {},
+"view_prompts": {},
+"refs": [
+{
+"file": "a.png",
+"role": "footwear"
+}
+]
+},
+"prompt": "Create a single centered illustration of the outfit from <Picture 1>. <Picture 2> has role footwear, but no eligible part is visible in the selected views. Ignore it for appearance changes. Follow selected settings first, then compatible part instructions, then dedicated references. If dedicated references for the same role conflict, prefer the later input. Extract the front of the outfit onto a white background. No human. The outfit is flat. Skirt or robe for the lower garment. Preserve the outfit design and rendering style. Plain white background.",
+"size": [
+832,
+1792
+]
+},
+{
+"sheet": {
+"moods": false,
+"views": [
+"clothing_back",
+"feet",
+"face_right",
+"face_3q_right",
+"face_back",
+"face_front",
+"body_front",
+"face_left"
+],
+"hand_state": "reference",
+"clothing_type": "short_skirt",
+"footwear_state": "reference",
+"style": "none",
+"guide": false,
+"sizing": "auto",
+"body_height": 896,
+"profile": "high",
+"width": 1024,
+"height": 2048,
+"part_prompts": {
+"back_clothing": "word back_clothing",
+"footwear": "word footwear"
+},
+"view_prompts": {
+"face_3q_left": "",
+"body_front": "",
+"expression_anger": "mine expression_anger"
+},
+"refs": [
+{
+"file": "a.png",
+"role": "footwear"
+}
+]
+},
+"prompt": "Create one character reference sheet from <Picture 1>.\nPreserve the same character design and rendering style across all views.\nWhite background. Each requested view appears once.\nMatch the relative proportions of the head, torso, and legs in <Picture 1> across the full-body views.\nFollow selected settings first, then compatible part instructions, then dedicated references. If dedicated references for the same role conflict, prefer the later input.\nArrange columns from left to right; within a stacked column, read top to bottom:\nFront portrait, complete head and shoulders. / Profile portrait facing image-left, complete head and shoulders. / Portrait from behind, complete head and shoulders. word back_clothing\nProfile portrait facing image-right, complete head and shoulders. / Three-quarter portrait facing image-left, complete head and shoulders.\nMatch the separate short skirt from <Picture 1> and keep its reference hem. Use <Picture 2> for footwear. word footwear\nExtract the back of the outfit onto a white background. No human. The outfit is flat. Match the separate short skirt from <Picture 1> and keep its reference hem. word back_clothing\nClose-up of both feet and their footwear when present in the reference. Use <Picture 2> for footwear. word footwear",
+"size": [
+3456,
+1440
+]
+},
+{
+"sheet": {
+"moods": true,
+"views": [
+"body_left",
+"body_front",
+"feet",
+"hands",
+"face_3q_right",
+"face_right",
+"body_back",
+"face_front",
+"face_left",
+"clothing_back",
+"face_3q_left"
+],
+"hand_state": "reference",
+"clothing_type": "pants",
+"footwear_state": "reference",
+"style": "none",
+"guide": false,
+"sizing": "manual",
+"body_height": 1344,
+"profile": "current",
+"width": 2208,
+"height": 1280,
+"part_prompts": {
+"lower_body": "word lower_body",
+"upper_clothing": "word upper_clothing"
+},
+"view_prompts": {},
+"refs": [
+{
+"file": "a.png",
+"role": "clothing_front"
+},
+{
+"file": "a.png",
+"role": "clothing_back"
+}
+]
+},
+"prompt": "Create one expression sheet of the same character from <Picture 1>. Show exactly six front-facing portraits in three columns and two rows.\nShow the complete head and upper shoulders in every portrait at matching scale, with a small white margin above the highest points of the silhouette and plain white space between the portraits.\nKeep the character’s identity, colors, eye colors where visible, markings, and design details consistent. Keep the same head orientation, crop, and scale. Express each emotion using the features the character has.\nUse <Picture 2> for front of the outfit.\n<Picture 3> has role clothing_back, but no eligible part is visible in the selected views. Ignore it for appearance changes.\nThe upper-left portrait. Show a calm, neutral expression.\nThe upper-center portrait. Show a joyful smile expression.\nThe upper-right portrait. Show a surprised expression.\nThe lower-left portrait. Show a fierce, angry glare expression.\nThe lower-center portrait. Show a sad, sobbing expression.\nThe lower-right portrait. Show a frightened, trembling expression.\nPlain white background and white gaps between portraits. Omit text, symbols, and borders.\nMatch the rendering style of <Picture 1>.",
+"size": [
+2208,
+1280
+]
+},
+{
+"sheet": {
+"moods": true,
+"views": [
+"face_front",
+"face_right",
+"face_3q_right"
+],
+"hand_state": "reference",
+"clothing_type": "reference",
+"footwear_state": "reference",
+"style": "watercolor",
+"guide": false,
+"sizing": "manual",
+"body_height": 672,
+"profile": "high",
+"width": 1024,
+"height": 2048,
+"part_prompts": {
+"head_hair": "word head_hair",
+"face": "word face"
+},
+"view_prompts": {},
+"refs": [
+{
+"file": "a.png",
+"role": "clothing_back"
+}
+]
+},
+"prompt": "Create one expression sheet of the same character from <Picture 1>. Show exactly six front-facing portraits in three columns and two rows.\nShow the complete head and upper shoulders in every portrait at matching scale, with a small white margin above the highest points of the silhouette and plain white space between the portraits.\nKeep the character’s identity, colors, eye colors where visible, markings, and design details consistent. Keep the same head orientation, crop, and scale. Express each emotion using the features the character has.\n<Picture 2> has role clothing_back, but no eligible part is visible in the selected views. Ignore it for appearance changes.\nThe upper-left portrait. Show a calm, neutral expression.\nThe upper-center portrait. Show a joyful smile expression.\nThe upper-right portrait. Show a surprised expression.\nThe lower-left portrait. Show a fierce, angry glare expression.\nThe lower-center portrait. Show a sad, sobbing expression.\nThe lower-right portrait. Show a frightened, trembling expression.\nPlain white background and white gaps between portraits. Omit text, symbols, and borders.\nApply watercolor pigment shading while retaining clear character contours.",
+"size": [
+1024,
+2048
+]
+},
+{
+"sheet": {
+"moods": false,
+"views": [
+"face_front",
+"body_front",
+"body_left",
+"body_back"
+],
+"hand_state": "reference",
+"clothing_type": "reference",
+"footwear_state": "shod",
+"style": "semi_realistic_anime",
+"guide": true,
+"sizing": "manual",
+"body_height": 672,
+"profile": "max_16mp",
+"width": 1024,
+"height": 768,
+"part_prompts": {},
+"view_prompts": {
+"clothing_front": "",
+"hands": "",
+"face_left": ""
+},
+"refs": [
+{
+"file": "a.png",
+"role": "same_character"
+}
+]
+},
+"prompt": "Create one character reference sheet from <Picture 1>.\nPreserve the same character design across all views.\nWhite background. Each requested view appears once.\nMatch the relative proportions of the head, torso, and legs in <Picture 1> across the full-body views.\n<Picture 2> supplies the arrangement and viewing directions. Render the finished character from <Picture 1> at a clear, generous scale in each area.\n<Picture 3> supplements the same character's appearance.\nFollow selected settings first, then compatible part instructions, then dedicated references. If dedicated references for the same role conflict, prefer the later input.\nArrange columns from left to right; within a stacked column, read top to bottom:\nFront portrait, complete head and shoulders.\nFull body facing forward, standing, complete figure visible. Feet wearing footwear.\nFull body in profile facing image-right, standing, complete figure visible. Feet wearing footwear.\nFull body from behind, standing, complete figure visible. Feet wearing footwear.\nApply anime-style linework with softly modeled shading.",
+"size": [
+1024,
+768
+]
+},
+{
+"sheet": {
+"moods": false,
+"views": [
+"body_front"
+],
+"hand_state": "reference",
+"clothing_type": "reference",
+"footwear_state": "unshod",
+"style": "none",
+"guide": true,
+"sizing": "auto",
+"body_height": 896,
+"profile": "max_8mp",
+"width": 3840,
+"height": 2048,
+"part_prompts": {
+"lower_body": "word lower_body",
+"upper_clothing": "word upper_clothing"
+},
+"view_prompts": {},
+"refs": [
+{
+"file": "a.png",
+"role": "clothing_front"
+}
+]
+},
+"prompt": "Create a single centered illustration of the character from <Picture 1>. Match the relative proportions of the head, torso, and legs in <Picture 1> in the full-body view. Use <Picture 2> for framing. Follow selected settings first, then compatible part instructions, then dedicated references. If dedicated references for the same role conflict, prefer the later input. Full body facing forward, standing, complete figure visible. Shoes removed; retain reference socks or tights. Use <Picture 3> for front of the outfit. word upper_clothing word lower_body Preserve the character design and rendering style. Plain white background. Keep a small margin around the complete figure.",
+"size": [
+1984,
+4000
+]
+}
+]

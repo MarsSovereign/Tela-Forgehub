@@ -1,0 +1,566 @@
+{
+ "00_realistic_concise": {
+  "params": {
+   "char_type": "realistic",
+   "prompt_style": "concise",
+   "is_turnaround": false,
+   "keep_bg": false,
+   "blur_mode": "head_only"
+  },
+  "keep_audio": true,
+  "prompt": "Replace the blurred person in <Video 1> with the character shown in <Picture 1>, strictly keeping the exact face, hairstyle, skin tone, and clothing from <Picture 1> consistent in every frame, repeating the same actions and timing, and keeping the other people and camera movement from <Video 1>."
+ },
+ "01_realistic_concise": {
+  "params": {
+   "char_type": "realistic",
+   "prompt_style": "concise",
+   "is_turnaround": true,
+   "keep_bg": true,
+   "blur_mode": "none"
+  },
+  "keep_audio": false,
+  "prompt": "Replace the main person in <Video 1> with the character shown in <Picture 1> (which is a multi-view character turnaround sheet of a single character; render only ONE character), strictly keeping the exact face, hairstyle, skin tone, and clothing from <Picture 1> consistent in every frame, repeating the same actions and timing, and keeping the other people, scene background, camera movement and lighting from <Video 1>."
+ },
+ "02_realistic_h3_6section": {
+  "params": {
+   "char_type": "realistic",
+   "prompt_style": "h3_6section",
+   "is_turnaround": false,
+   "keep_bg": true,
+   "blur_mode": "none"
+  },
+  "keep_audio": true,
+  "prompt": "subject_definitions:\n<Subject 1> is the character the character from <Picture 1>.\n<Subject 2> is the main person in <Video 1>, the one being replaced.\n<Subject 3> is everything else in <Video 1>: the other people, scene background, camera movement and lighting.\n<Video 1> is the source video for the target video edit.\n<Audio 1> is the synchronized audio track of <Video 1> and is reused in the target video.\n\nsummary:\n[video editing + reference generation + audio reuse] The target video is an edited version of <Video 1>. <Subject 2> is fully replaced by <Subject 1>, who stands in the same position and performs the same actions. Everything else in <Subject 3> stays as it is in <Video 1>.\n\nretention_analysis:\n<Subject 1> (appears in [Shot 1]): fully_preserved - the face, hairstyle and outfit from <Picture 1> are retained.\n<Subject 2> (position, actions and blocking): attribute_transfer - the exact position, posture, movements and timing of <Subject 2> are transferred onto <Subject 1>.\n<Subject 3> (appears in [Shot 1]): fully_preserved - the other people, scene background, camera movement and lighting stay exactly as in <Video 1>.\n<Audio 1>: fully_copy - <Audio 1> is reused 1:1 as the target video's complete final audio track.\n\ndetailed_description:\n[Shot 1] In the same framing as <Video 1>, <Subject 1> (the character) stands exactly where the main person stood and repeats the same actions with the same timing, the main person is fully replaced by <Subject 1>. The other people, scene background, camera movement and lighting stay exactly as in <Video 1>.\n\noverall_soundscape:\nThe audio of <Audio 1> continues unchanged throughout the video.\n\nnon_diegetic_music:\nN/A"
+ },
+ "03_realistic_h3_6section": {
+  "params": {
+   "char_type": "realistic",
+   "prompt_style": "h3_6section",
+   "is_turnaround": true,
+   "keep_bg": false,
+   "blur_mode": "none"
+  },
+  "keep_audio": false,
+  "prompt": "subject_definitions:\n<Subject 1> is the character the character from <Picture 1> (which is a multi-view character turnaround sheet of a single character; render only ONE character).\n<Subject 2> is the main person in <Video 1>, the one being replaced.\n<Subject 3> is everything else in <Video 1>: the other people and camera movement.\n<Video 1> is the source video for the target video edit.\n\nsummary:\n[video editing + reference generation] The target video is an edited version of <Video 1>. <Subject 2> is fully replaced by <Subject 1>, who stands in the same position and performs the same actions. Everything else in <Subject 3> stays as it is in <Video 1>.\n\nretention_analysis:\n<Subject 1> (appears in [Shot 1]): fully_preserved - the face, hairstyle and outfit from <Picture 1> are retained.\n<Subject 2> (position, actions and blocking): attribute_transfer - the exact position, posture, movements and timing of <Subject 2> are transferred onto <Subject 1>.\n<Subject 3> (appears in [Shot 1]): fully_preserved - the other people and camera movement stay exactly as in <Video 1>.\n\ndetailed_description:\n[Shot 1] In the same framing as <Video 1>, <Subject 1> (the character) stands exactly where the main person stood and repeats the same actions with the same timing, the main person is fully replaced by <Subject 1>. The other people and camera movement stay exactly as in <Video 1>.\n\noverall_soundscape:\nNatural ambient sound matching the scene.\n\nnon_diegetic_music:\nN/A"
+ },
+ "04_cartoon_3d_concise": {
+  "params": {
+   "char_type": "cartoon_3d",
+   "prompt_style": "concise",
+   "is_turnaround": false,
+   "keep_bg": true,
+   "blur_mode": "none"
+  },
+  "keep_audio": true,
+  "prompt": "Replace the main person in <Video 1> with the character shown in <Picture 1>, strictly keeping the exact face, hairstyle, skin tone, and clothing from <Picture 1> consistent in every frame, repeating the same actions and timing, and keeping the other people, scene background, camera movement and lighting from <Video 1>."
+ },
+ "05_cartoon_3d_concise": {
+  "params": {
+   "char_type": "cartoon_3d",
+   "prompt_style": "concise",
+   "is_turnaround": true,
+   "keep_bg": true,
+   "blur_mode": "head_only"
+  },
+  "keep_audio": false,
+  "prompt": "Replace the blurred person in <Video 1> with the character shown in <Picture 1> (which is a multi-view character turnaround sheet of a single character; render only ONE character), strictly keeping the exact face, hairstyle, skin tone, and clothing from <Picture 1> consistent in every frame, repeating the same actions and timing, and keeping the other people, scene background, camera movement and lighting from <Video 1>."
+ },
+ "06_cartoon_3d_h3_6section": {
+  "params": {
+   "char_type": "cartoon_3d",
+   "prompt_style": "h3_6section",
+   "is_turnaround": false,
+   "keep_bg": false,
+   "blur_mode": "none"
+  },
+  "keep_audio": true,
+  "prompt": "subject_definitions:\n<Subject 1> is the 3D cartoon character the character from <Picture 1>.\n<Subject 2> is the main person in <Video 1>, the one being replaced.\n<Subject 3> is everything else in <Video 1>: the other people and camera movement.\n<Video 1> is the source video for the target video edit.\n<Audio 1> is the synchronized audio track of <Video 1> and is reused in the target video.\n\nsummary:\n[video editing + reference generation + audio reuse] The target video is an edited version of <Video 1>. <Subject 2> is fully replaced by <Subject 1>, who stands in the same position and performs the same actions. Everything else in <Subject 3> stays as it is in <Video 1>.\n\nretention_analysis:\n<Subject 1> (appears in [Shot 1]): fully_preserved - the 3D cartoon design, head-to-body proportions, limb length, surface texture and expression style from <Picture 1> are retained, without stretching into human proportions.\n<Subject 2> (position, actions and blocking): attribute_transfer - the exact position, posture, movements and timing of <Subject 2> are transferred onto <Subject 1> onto its original compact cartoon body.\n<Subject 3> (appears in [Shot 1]): fully_preserved - the other people and camera movement stay exactly as in <Video 1>.\n<Audio 1>: fully_copy - <Audio 1> is reused 1:1 as the target video's complete final audio track.\n\ndetailed_description:\n[Shot 1] In the same framing as <Video 1>, <Subject 1> (the character) stands exactly where the main person stood and repeats the same actions with the same timing, keeping its whole compact cartoon body in proportion, the main person is fully replaced by <Subject 1>. The other people and camera movement stay exactly as in <Video 1>.\n\noverall_soundscape:\nThe audio of <Audio 1> continues unchanged throughout the video.\n\nnon_diegetic_music:\nN/A"
+ },
+ "07_cartoon_3d_h3_6section": {
+  "params": {
+   "char_type": "cartoon_3d",
+   "prompt_style": "h3_6section",
+   "is_turnaround": true,
+   "keep_bg": true,
+   "blur_mode": "none"
+  },
+  "keep_audio": false,
+  "prompt": "subject_definitions:\n<Subject 1> is the 3D cartoon character the character from <Picture 1> (which is a multi-view character turnaround sheet of a single character; render only ONE character).\n<Subject 2> is the main person in <Video 1>, the one being replaced.\n<Subject 3> is everything else in <Video 1>: the other people, scene background, camera movement and lighting.\n<Video 1> is the source video for the target video edit.\n\nsummary:\n[video editing + reference generation] The target video is an edited version of <Video 1>. <Subject 2> is fully replaced by <Subject 1>, who stands in the same position and performs the same actions. Everything else in <Subject 3> stays as it is in <Video 1>.\n\nretention_analysis:\n<Subject 1> (appears in [Shot 1]): fully_preserved - the 3D cartoon design, head-to-body proportions, limb length, surface texture and expression style from <Picture 1> are retained, without stretching into human proportions.\n<Subject 2> (position, actions and blocking): attribute_transfer - the exact position, posture, movements and timing of <Subject 2> are transferred onto <Subject 1> onto its original compact cartoon body.\n<Subject 3> (appears in [Shot 1]): fully_preserved - the other people, scene background, camera movement and lighting stay exactly as in <Video 1>.\n\ndetailed_description:\n[Shot 1] In the same framing as <Video 1>, <Subject 1> (the character) stands exactly where the main person stood and repeats the same actions with the same timing, keeping its whole compact cartoon body in proportion, the main person is fully replaced by <Subject 1>. The other people, scene background, camera movement and lighting stay exactly as in <Video 1>.\n\noverall_soundscape:\nNatural ambient sound matching the scene.\n\nnon_diegetic_music:\nN/A"
+ },
+ "08_anime_concise": {
+  "params": {
+   "char_type": "anime",
+   "prompt_style": "concise",
+   "is_turnaround": false,
+   "keep_bg": true,
+   "blur_mode": "none"
+  },
+  "keep_audio": true,
+  "prompt": "Replace the main person in <Video 1> with the character shown in <Picture 1>, strictly keeping the exact face, hairstyle, skin tone, and clothing from <Picture 1> consistent in every frame, repeating the same actions and timing, and keeping the other people, scene background, camera movement and lighting from <Video 1>."
+ },
+ "09_anime_concise": {
+  "params": {
+   "char_type": "anime",
+   "prompt_style": "concise",
+   "is_turnaround": true,
+   "keep_bg": false,
+   "blur_mode": "none"
+  },
+  "keep_audio": false,
+  "prompt": "Replace the main person in <Video 1> with the character shown in <Picture 1> (which is a multi-view character turnaround sheet of a single character; render only ONE character), strictly keeping the exact face, hairstyle, skin tone, and clothing from <Picture 1> consistent in every frame, repeating the same actions and timing, and keeping the other people and camera movement from <Video 1>."
+ },
+ "10_anime_h3_6section": {
+  "params": {
+   "char_type": "anime",
+   "prompt_style": "h3_6section",
+   "is_turnaround": false,
+   "keep_bg": true,
+   "blur_mode": "head_only"
+  },
+  "keep_audio": true,
+  "prompt": "subject_definitions:\n<Subject 1> is the anime character the character from <Picture 1>.\n<Subject 2> is the blurred person in <Video 1>, the one being replaced.\n<Subject 3> is everything else in <Video 1>: the other people, scene background, camera movement and lighting.\n<Video 1> is the source video for the target video edit.\n<Audio 1> is the synchronized audio track of <Video 1> and is reused in the target video.\n\nsummary:\n[video editing + reference generation + audio reuse] The target video is an edited version of <Video 1>. <Subject 2> is fully replaced by <Subject 1>, who stands in the same position and performs the same actions. Everything else in <Subject 3> stays as it is in <Video 1>.\n\nretention_analysis:\n<Subject 1> (appears in [Shot 1]): fully_preserved - the anime character design, facial style, hair, outfit and stylized proportions from <Picture 1> are retained.\n<Subject 2> (position, actions and blocking): attribute_transfer - the exact position, posture, movements and timing of <Subject 2> are transferred onto <Subject 1>.\n<Subject 3> (appears in [Shot 1]): fully_preserved - the other people, scene background, camera movement and lighting stay exactly as in <Video 1>.\n<Audio 1>: fully_copy - <Audio 1> is reused 1:1 as the target video's complete final audio track.\n\ndetailed_description:\n[Shot 1] In the same framing as <Video 1>, <Subject 1> (the character) stands exactly where the blurred person stood and repeats the same actions with the same timing, the blurred person is fully replaced by <Subject 1>. The other people, scene background, camera movement and lighting stay exactly as in <Video 1>.\n\noverall_soundscape:\nThe audio of <Audio 1> continues unchanged throughout the video.\n\nnon_diegetic_music:\nN/A"
+ },
+ "11_anime_h3_6section": {
+  "params": {
+   "char_type": "anime",
+   "prompt_style": "h3_6section",
+   "is_turnaround": true,
+   "keep_bg": true,
+   "blur_mode": "none"
+  },
+  "keep_audio": false,
+  "prompt": "subject_definitions:\n<Subject 1> is the anime character the character from <Picture 1> (which is a multi-view character turnaround sheet of a single character; render only ONE character).\n<Subject 2> is the main person in <Video 1>, the one being replaced.\n<Subject 3> is everything else in <Video 1>: the other people, scene background, camera movement and lighting.\n<Video 1> is the source video for the target video edit.\n\nsummary:\n[video editing + reference generation] The target video is an edited version of <Video 1>. <Subject 2> is fully replaced by <Subject 1>, who stands in the same position and performs the same actions. Everything else in <Subject 3> stays as it is in <Video 1>.\n\nretention_analysis:\n<Subject 1> (appears in [Shot 1]): fully_preserved - the anime character design, facial style, hair, outfit and stylized proportions from <Picture 1> are retained.\n<Subject 2> (position, actions and blocking): attribute_transfer - the exact position, posture, movements and timing of <Subject 2> are transferred onto <Subject 1>.\n<Subject 3> (appears in [Shot 1]): fully_preserved - the other people, scene background, camera movement and lighting stay exactly as in <Video 1>.\n\ndetailed_description:\n[Shot 1] In the same framing as <Video 1>, <Subject 1> (the character) stands exactly where the main person stood and repeats the same actions with the same timing, the main person is fully replaced by <Subject 1>. The other people, scene background, camera movement and lighting stay exactly as in <Video 1>.\n\noverall_soundscape:\nNatural ambient sound matching the scene.\n\nnon_diegetic_music:\nN/A"
+ },
+ "12_realistic_concise": {
+  "params": {
+   "role_desc": "a tall knight in silver armour",
+   "target_desc": "singer on the left",
+   "swap_scene_note": "stay calm.\n look up",
+   "char_type": "realistic",
+   "prompt_style": "concise",
+   "is_turnaround": false,
+   "keep_bg": false,
+   "blur_mode": "none"
+  },
+  "keep_audio": true,
+  "prompt": "Replace the singer on the left in <Video 1> with a single character (a tall knight in silver armour) from <Picture 1>, with the face, hairstyle and outfit from <Picture 1> are retained consistently in every frame, repeating the same actions and timing, keeping the other people and camera movement from <Video 1>. Scene direction: stay calm. look up."
+ },
+ "13_realistic_concise": {
+  "params": {
+   "role_desc": "a tall knight in silver armour",
+   "target_desc": "singer on the left",
+   "swap_scene_note": "stay calm.\n look up",
+   "char_type": "realistic",
+   "prompt_style": "concise",
+   "is_turnaround": true,
+   "keep_bg": true,
+   "blur_mode": "none"
+  },
+  "keep_audio": false,
+  "prompt": "Replace the singer on the left in <Video 1> with a single character (a tall knight in silver armour) from <Picture 1> (which is a multi-view character turnaround sheet of a single character; render only ONE character), with the face, hairstyle and outfit from <Picture 1> are retained consistently in every frame, repeating the same actions and timing, keeping the other people, scene background, camera movement and lighting from <Video 1>. Scene direction: stay calm. look up."
+ },
+ "14_realistic_h3_6section": {
+  "params": {
+   "role_desc": "a tall knight in silver armour",
+   "target_desc": "singer on the left",
+   "swap_scene_note": "stay calm.\n look up",
+   "char_type": "realistic",
+   "prompt_style": "h3_6section",
+   "is_turnaround": false,
+   "keep_bg": true,
+   "blur_mode": "none"
+  },
+  "keep_audio": true,
+  "prompt": "subject_definitions:\n<Subject 1> is the character a tall knight in silver armour from <Picture 1>.\n<Subject 2> is the singer on the left in <Video 1>, the one being replaced.\n<Subject 3> is everything else in <Video 1>: the other people, scene background, camera movement and lighting.\n<Video 1> is the source video for the target video edit.\n<Audio 1> is the synchronized audio track of <Video 1> and is reused in the target video.\n\nsummary:\n[video editing + reference generation + audio reuse] The target video is an edited version of <Video 1>. <Subject 2> is fully replaced by <Subject 1>, who stands in the same position and performs the same actions. Everything else in <Subject 3> stays as it is in <Video 1>.\n\nretention_analysis:\n<Subject 1> (appears in [Shot 1]): fully_preserved - the face, hairstyle and outfit from <Picture 1> are retained.\n<Subject 2> (position, actions and blocking): attribute_transfer - the exact position, posture, movements and timing of <Subject 2> are transferred onto <Subject 1>.\n<Subject 3> (appears in [Shot 1]): fully_preserved - the other people, scene background, camera movement and lighting stay exactly as in <Video 1>.\n<Audio 1>: fully_copy - <Audio 1> is reused 1:1 as the target video's complete final audio track.\n\ndetailed_description:\n[Shot 1] In the same framing as <Video 1>, <Subject 1> (a tall knight in silver armour) stands exactly where the singer on the left stood and repeats the same actions with the same timing, the singer on the left is fully replaced by <Subject 1>. The other people, scene background, camera movement and lighting stay exactly as in <Video 1>. Scene direction: stay calm. look up.\n\noverall_soundscape:\nThe audio of <Audio 1> continues unchanged throughout the video.\n\nnon_diegetic_music:\nN/A"
+ },
+ "15_realistic_h3_6section": {
+  "params": {
+   "role_desc": "a tall knight in silver armour",
+   "target_desc": "singer on the left",
+   "swap_scene_note": "stay calm.\n look up",
+   "char_type": "realistic",
+   "prompt_style": "h3_6section",
+   "is_turnaround": true,
+   "keep_bg": false,
+   "blur_mode": "head_only"
+  },
+  "keep_audio": false,
+  "prompt": "subject_definitions:\n<Subject 1> is the character a tall knight in silver armour from <Picture 1> (which is a multi-view character turnaround sheet of a single character; render only ONE character).\n<Subject 2> is the blurred singer on the left in <Video 1>, the one being replaced.\n<Subject 3> is everything else in <Video 1>: the other people and camera movement.\n<Video 1> is the source video for the target video edit.\n\nsummary:\n[video editing + reference generation] The target video is an edited version of <Video 1>. <Subject 2> is fully replaced by <Subject 1>, who stands in the same position and performs the same actions. Everything else in <Subject 3> stays as it is in <Video 1>.\n\nretention_analysis:\n<Subject 1> (appears in [Shot 1]): fully_preserved - the face, hairstyle and outfit from <Picture 1> are retained.\n<Subject 2> (position, actions and blocking): attribute_transfer - the exact position, posture, movements and timing of <Subject 2> are transferred onto <Subject 1>.\n<Subject 3> (appears in [Shot 1]): fully_preserved - the other people and camera movement stay exactly as in <Video 1>.\n\ndetailed_description:\n[Shot 1] In the same framing as <Video 1>, <Subject 1> (a tall knight in silver armour) stands exactly where the blurred singer on the left stood and repeats the same actions with the same timing, the blurred singer on the left is fully replaced by <Subject 1>. The other people and camera movement stay exactly as in <Video 1>. Scene direction: stay calm. look up.\n\noverall_soundscape:\nNatural ambient sound matching the scene.\n\nnon_diegetic_music:\nN/A"
+ },
+ "16_cartoon_3d_concise": {
+  "params": {
+   "role_desc": "a tall knight in silver armour",
+   "target_desc": "singer on the left",
+   "swap_scene_note": "stay calm.\n look up",
+   "char_type": "cartoon_3d",
+   "prompt_style": "concise",
+   "is_turnaround": false,
+   "keep_bg": true,
+   "blur_mode": "none"
+  },
+  "keep_audio": true,
+  "prompt": "Replace the singer on the left in <Video 1> with a single character (a tall knight in silver armour) from <Picture 1>, with the 3D cartoon design, head-to-body proportions, limb length, surface texture and expression style from <Picture 1> are retained, without stretching into human proportions consistently in every frame, repeating the same actions and timing, keeping the other people, scene background, camera movement and lighting from <Video 1>. Scene direction: stay calm. look up."
+ },
+ "17_cartoon_3d_concise": {
+  "params": {
+   "role_desc": "a tall knight in silver armour",
+   "target_desc": "singer on the left",
+   "swap_scene_note": "stay calm.\n look up",
+   "char_type": "cartoon_3d",
+   "prompt_style": "concise",
+   "is_turnaround": true,
+   "keep_bg": true,
+   "blur_mode": "none"
+  },
+  "keep_audio": false,
+  "prompt": "Replace the singer on the left in <Video 1> with a single character (a tall knight in silver armour) from <Picture 1> (which is a multi-view character turnaround sheet of a single character; render only ONE character), with the 3D cartoon design, head-to-body proportions, limb length, surface texture and expression style from <Picture 1> are retained, without stretching into human proportions consistently in every frame, repeating the same actions and timing, keeping the other people, scene background, camera movement and lighting from <Video 1>. Scene direction: stay calm. look up."
+ },
+ "18_cartoon_3d_h3_6section": {
+  "params": {
+   "role_desc": "a tall knight in silver armour",
+   "target_desc": "singer on the left",
+   "swap_scene_note": "stay calm.\n look up",
+   "char_type": "cartoon_3d",
+   "prompt_style": "h3_6section",
+   "is_turnaround": false,
+   "keep_bg": false,
+   "blur_mode": "none"
+  },
+  "keep_audio": true,
+  "prompt": "subject_definitions:\n<Subject 1> is the 3D cartoon character a tall knight in silver armour from <Picture 1>.\n<Subject 2> is the singer on the left in <Video 1>, the one being replaced.\n<Subject 3> is everything else in <Video 1>: the other people and camera movement.\n<Video 1> is the source video for the target video edit.\n<Audio 1> is the synchronized audio track of <Video 1> and is reused in the target video.\n\nsummary:\n[video editing + reference generation + audio reuse] The target video is an edited version of <Video 1>. <Subject 2> is fully replaced by <Subject 1>, who stands in the same position and performs the same actions. Everything else in <Subject 3> stays as it is in <Video 1>.\n\nretention_analysis:\n<Subject 1> (appears in [Shot 1]): fully_preserved - the 3D cartoon design, head-to-body proportions, limb length, surface texture and expression style from <Picture 1> are retained, without stretching into human proportions.\n<Subject 2> (position, actions and blocking): attribute_transfer - the exact position, posture, movements and timing of <Subject 2> are transferred onto <Subject 1> onto its original compact cartoon body.\n<Subject 3> (appears in [Shot 1]): fully_preserved - the other people and camera movement stay exactly as in <Video 1>.\n<Audio 1>: fully_copy - <Audio 1> is reused 1:1 as the target video's complete final audio track.\n\ndetailed_description:\n[Shot 1] In the same framing as <Video 1>, <Subject 1> (a tall knight in silver armour) stands exactly where the singer on the left stood and repeats the same actions with the same timing, keeping its whole compact cartoon body in proportion, the singer on the left is fully replaced by <Subject 1>. The other people and camera movement stay exactly as in <Video 1>. Scene direction: stay calm. look up.\n\noverall_soundscape:\nThe audio of <Audio 1> continues unchanged throughout the video.\n\nnon_diegetic_music:\nN/A"
+ },
+ "19_cartoon_3d_h3_6section": {
+  "params": {
+   "role_desc": "a tall knight in silver armour",
+   "target_desc": "singer on the left",
+   "swap_scene_note": "stay calm.\n look up",
+   "char_type": "cartoon_3d",
+   "prompt_style": "h3_6section",
+   "is_turnaround": true,
+   "keep_bg": true,
+   "blur_mode": "none"
+  },
+  "keep_audio": false,
+  "prompt": "subject_definitions:\n<Subject 1> is the 3D cartoon character a tall knight in silver armour from <Picture 1> (which is a multi-view character turnaround sheet of a single character; render only ONE character).\n<Subject 2> is the singer on the left in <Video 1>, the one being replaced.\n<Subject 3> is everything else in <Video 1>: the other people, scene background, camera movement and lighting.\n<Video 1> is the source video for the target video edit.\n\nsummary:\n[video editing + reference generation] The target video is an edited version of <Video 1>. <Subject 2> is fully replaced by <Subject 1>, who stands in the same position and performs the same actions. Everything else in <Subject 3> stays as it is in <Video 1>.\n\nretention_analysis:\n<Subject 1> (appears in [Shot 1]): fully_preserved - the 3D cartoon design, head-to-body proportions, limb length, surface texture and expression style from <Picture 1> are retained, without stretching into human proportions.\n<Subject 2> (position, actions and blocking): attribute_transfer - the exact position, posture, movements and timing of <Subject 2> are transferred onto <Subject 1> onto its original compact cartoon body.\n<Subject 3> (appears in [Shot 1]): fully_preserved - the other people, scene background, camera movement and lighting stay exactly as in <Video 1>.\n\ndetailed_description:\n[Shot 1] In the same framing as <Video 1>, <Subject 1> (a tall knight in silver armour) stands exactly where the singer on the left stood and repeats the same actions with the same timing, keeping its whole compact cartoon body in proportion, the singer on the left is fully replaced by <Subject 1>. The other people, scene background, camera movement and lighting stay exactly as in <Video 1>. Scene direction: stay calm. look up.\n\noverall_soundscape:\nNatural ambient sound matching the scene.\n\nnon_diegetic_music:\nN/A"
+ },
+ "20_anime_concise": {
+  "params": {
+   "role_desc": "a tall knight in silver armour",
+   "target_desc": "singer on the left",
+   "swap_scene_note": "stay calm.\n look up",
+   "char_type": "anime",
+   "prompt_style": "concise",
+   "is_turnaround": false,
+   "keep_bg": true,
+   "blur_mode": "head_only"
+  },
+  "keep_audio": true,
+  "prompt": "Replace the blurred singer on the left in <Video 1> with a single character (a tall knight in silver armour) from <Picture 1>, with the anime character design, facial style, hair, outfit and stylized proportions from <Picture 1> are retained consistently in every frame, repeating the same actions and timing, keeping the other people, scene background, camera movement and lighting from <Video 1>. Scene direction: stay calm. look up."
+ },
+ "21_anime_concise": {
+  "params": {
+   "role_desc": "a tall knight in silver armour",
+   "target_desc": "singer on the left",
+   "swap_scene_note": "stay calm.\n look up",
+   "char_type": "anime",
+   "prompt_style": "concise",
+   "is_turnaround": true,
+   "keep_bg": false,
+   "blur_mode": "none"
+  },
+  "keep_audio": false,
+  "prompt": "Replace the singer on the left in <Video 1> with a single character (a tall knight in silver armour) from <Picture 1> (which is a multi-view character turnaround sheet of a single character; render only ONE character), with the anime character design, facial style, hair, outfit and stylized proportions from <Picture 1> are retained consistently in every frame, repeating the same actions and timing, keeping the other people and camera movement from <Video 1>. Scene direction: stay calm. look up."
+ },
+ "22_anime_h3_6section": {
+  "params": {
+   "role_desc": "a tall knight in silver armour",
+   "target_desc": "singer on the left",
+   "swap_scene_note": "stay calm.\n look up",
+   "char_type": "anime",
+   "prompt_style": "h3_6section",
+   "is_turnaround": false,
+   "keep_bg": true,
+   "blur_mode": "none"
+  },
+  "keep_audio": true,
+  "prompt": "subject_definitions:\n<Subject 1> is the anime character a tall knight in silver armour from <Picture 1>.\n<Subject 2> is the singer on the left in <Video 1>, the one being replaced.\n<Subject 3> is everything else in <Video 1>: the other people, scene background, camera movement and lighting.\n<Video 1> is the source video for the target video edit.\n<Audio 1> is the synchronized audio track of <Video 1> and is reused in the target video.\n\nsummary:\n[video editing + reference generation + audio reuse] The target video is an edited version of <Video 1>. <Subject 2> is fully replaced by <Subject 1>, who stands in the same position and performs the same actions. Everything else in <Subject 3> stays as it is in <Video 1>.\n\nretention_analysis:\n<Subject 1> (appears in [Shot 1]): fully_preserved - the anime character design, facial style, hair, outfit and stylized proportions from <Picture 1> are retained.\n<Subject 2> (position, actions and blocking): attribute_transfer - the exact position, posture, movements and timing of <Subject 2> are transferred onto <Subject 1>.\n<Subject 3> (appears in [Shot 1]): fully_preserved - the other people, scene background, camera movement and lighting stay exactly as in <Video 1>.\n<Audio 1>: fully_copy - <Audio 1> is reused 1:1 as the target video's complete final audio track.\n\ndetailed_description:\n[Shot 1] In the same framing as <Video 1>, <Subject 1> (a tall knight in silver armour) stands exactly where the singer on the left stood and repeats the same actions with the same timing, the singer on the left is fully replaced by <Subject 1>. The other people, scene background, camera movement and lighting stay exactly as in <Video 1>. Scene direction: stay calm. look up.\n\noverall_soundscape:\nThe audio of <Audio 1> continues unchanged throughout the video.\n\nnon_diegetic_music:\nN/A"
+ },
+ "23_anime_h3_6section": {
+  "params": {
+   "role_desc": "a tall knight in silver armour",
+   "target_desc": "singer on the left",
+   "swap_scene_note": "stay calm.\n look up",
+   "char_type": "anime",
+   "prompt_style": "h3_6section",
+   "is_turnaround": true,
+   "keep_bg": true,
+   "blur_mode": "none"
+  },
+  "keep_audio": false,
+  "prompt": "subject_definitions:\n<Subject 1> is the anime character a tall knight in silver armour from <Picture 1> (which is a multi-view character turnaround sheet of a single character; render only ONE character).\n<Subject 2> is the singer on the left in <Video 1>, the one being replaced.\n<Subject 3> is everything else in <Video 1>: the other people, scene background, camera movement and lighting.\n<Video 1> is the source video for the target video edit.\n\nsummary:\n[video editing + reference generation] The target video is an edited version of <Video 1>. <Subject 2> is fully replaced by <Subject 1>, who stands in the same position and performs the same actions. Everything else in <Subject 3> stays as it is in <Video 1>.\n\nretention_analysis:\n<Subject 1> (appears in [Shot 1]): fully_preserved - the anime character design, facial style, hair, outfit and stylized proportions from <Picture 1> are retained.\n<Subject 2> (position, actions and blocking): attribute_transfer - the exact position, posture, movements and timing of <Subject 2> are transferred onto <Subject 1>.\n<Subject 3> (appears in [Shot 1]): fully_preserved - the other people, scene background, camera movement and lighting stay exactly as in <Video 1>.\n\ndetailed_description:\n[Shot 1] In the same framing as <Video 1>, <Subject 1> (a tall knight in silver armour) stands exactly where the singer on the left stood and repeats the same actions with the same timing, the singer on the left is fully replaced by <Subject 1>. The other people, scene background, camera movement and lighting stay exactly as in <Video 1>. Scene direction: stay calm. look up.\n\noverall_soundscape:\nNatural ambient sound matching the scene.\n\nnon_diegetic_music:\nN/A"
+ },
+ "24_realistic_concise": {
+  "params": {
+   "role_desc": "a fox",
+   "extra_ref_images": [
+    "b.png",
+    "",
+    "c.png"
+   ],
+   "extra_ref_roles": [
+    "outfit",
+    "x",
+    "my own label"
+   ],
+   "char_type": "realistic",
+   "prompt_style": "concise",
+   "is_turnaround": false,
+   "keep_bg": false,
+   "blur_mode": "none"
+  },
+  "keep_audio": true,
+  "prompt": "Replace the main person in <Video 1> with a single character (a fox) from <Picture 1>, with the face, hairstyle and outfit from <Picture 1> are retained consistently in every frame, incorporating details from <Picture 2> (outfit, clothing, and wearable styling details for <Subject 1>), <Picture 3> (supplementary reference (my own label)), repeating the same actions and timing, keeping the other people and camera movement from <Video 1>."
+ },
+ "25_realistic_concise": {
+  "params": {
+   "role_desc": "a fox",
+   "extra_ref_images": [
+    "b.png",
+    "",
+    "c.png"
+   ],
+   "extra_ref_roles": [
+    "outfit",
+    "x",
+    "my own label"
+   ],
+   "char_type": "realistic",
+   "prompt_style": "concise",
+   "is_turnaround": true,
+   "keep_bg": true,
+   "blur_mode": "head_only"
+  },
+  "keep_audio": false,
+  "prompt": "Replace the blurred person in <Video 1> with a single character (a fox) from <Picture 1> (which is a multi-view character turnaround sheet of a single character; render only ONE character), with the face, hairstyle and outfit from <Picture 1> are retained consistently in every frame, incorporating details from <Picture 2> (outfit, clothing, and wearable styling details for <Subject 1>), <Picture 3> (supplementary reference (my own label)), repeating the same actions and timing, keeping the other people, scene background, camera movement and lighting from <Video 1>."
+ },
+ "26_realistic_h3_6section": {
+  "params": {
+   "role_desc": "a fox",
+   "extra_ref_images": [
+    "b.png",
+    "",
+    "c.png"
+   ],
+   "extra_ref_roles": [
+    "outfit",
+    "x",
+    "my own label"
+   ],
+   "char_type": "realistic",
+   "prompt_style": "h3_6section",
+   "is_turnaround": false,
+   "keep_bg": true,
+   "blur_mode": "none"
+  },
+  "keep_audio": true,
+  "prompt": "subject_definitions:\n<Subject 1> is the character a fox from <Picture 1>.\n<Picture 2> provides outfit, clothing, and wearable styling details for <Subject 1>.\n<Picture 3> provides supplementary reference (my own label).\n<Subject 2> is the main person in <Video 1>, the one being replaced.\n<Subject 3> is everything else in <Video 1>: the other people, scene background, camera movement and lighting.\n<Video 1> is the source video for the target video edit.\n<Audio 1> is the synchronized audio track of <Video 1> and is reused in the target video.\n\nsummary:\n[video editing + reference generation + audio reuse] The target video is an edited version of <Video 1>. <Subject 2> is fully replaced by <Subject 1>, who stands in the same position and performs the same actions. Everything else in <Subject 3> stays as it is in <Video 1>.\n\nretention_analysis:\n<Subject 1> (appears in [Shot 1]): fully_preserved - the face, hairstyle and outfit from <Picture 1> are retained.\n<Subject 2> (position, actions and blocking): attribute_transfer - the exact position, posture, movements and timing of <Subject 2> are transferred onto <Subject 1>.\n<Subject 3> (appears in [Shot 1]): fully_preserved - the other people, scene background, camera movement and lighting stay exactly as in <Video 1>.\n<Audio 1>: fully_copy - <Audio 1> is reused 1:1 as the target video's complete final audio track.\n\ndetailed_description:\n[Shot 1] In the same framing as <Video 1>, <Subject 1> (a fox) stands exactly where the main person stood and repeats the same actions with the same timing, incorporating details from <Picture 2> (outfit, clothing, and wearable styling details for <Subject 1>), <Picture 3> (supplementary reference (my own label)), the main person is fully replaced by <Subject 1>. The other people, scene background, camera movement and lighting stay exactly as in <Video 1>.\n\noverall_soundscape:\nThe audio of <Audio 1> continues unchanged throughout the video.\n\nnon_diegetic_music:\nN/A"
+ },
+ "27_realistic_h3_6section": {
+  "params": {
+   "role_desc": "a fox",
+   "extra_ref_images": [
+    "b.png",
+    "",
+    "c.png"
+   ],
+   "extra_ref_roles": [
+    "outfit",
+    "x",
+    "my own label"
+   ],
+   "char_type": "realistic",
+   "prompt_style": "h3_6section",
+   "is_turnaround": true,
+   "keep_bg": false,
+   "blur_mode": "none"
+  },
+  "keep_audio": false,
+  "prompt": "subject_definitions:\n<Subject 1> is the character a fox from <Picture 1> (which is a multi-view character turnaround sheet of a single character; render only ONE character).\n<Picture 2> provides outfit, clothing, and wearable styling details for <Subject 1>.\n<Picture 3> provides supplementary reference (my own label).\n<Subject 2> is the main person in <Video 1>, the one being replaced.\n<Subject 3> is everything else in <Video 1>: the other people and camera movement.\n<Video 1> is the source video for the target video edit.\n\nsummary:\n[video editing + reference generation] The target video is an edited version of <Video 1>. <Subject 2> is fully replaced by <Subject 1>, who stands in the same position and performs the same actions. Everything else in <Subject 3> stays as it is in <Video 1>.\n\nretention_analysis:\n<Subject 1> (appears in [Shot 1]): fully_preserved - the face, hairstyle and outfit from <Picture 1> are retained.\n<Subject 2> (position, actions and blocking): attribute_transfer - the exact position, posture, movements and timing of <Subject 2> are transferred onto <Subject 1>.\n<Subject 3> (appears in [Shot 1]): fully_preserved - the other people and camera movement stay exactly as in <Video 1>.\n\ndetailed_description:\n[Shot 1] In the same framing as <Video 1>, <Subject 1> (a fox) stands exactly where the main person stood and repeats the same actions with the same timing, incorporating details from <Picture 2> (outfit, clothing, and wearable styling details for <Subject 1>), <Picture 3> (supplementary reference (my own label)), the main person is fully replaced by <Subject 1>. The other people and camera movement stay exactly as in <Video 1>.\n\noverall_soundscape:\nNatural ambient sound matching the scene.\n\nnon_diegetic_music:\nN/A"
+ },
+ "28_cartoon_3d_concise": {
+  "params": {
+   "role_desc": "a fox",
+   "extra_ref_images": [
+    "b.png",
+    "",
+    "c.png"
+   ],
+   "extra_ref_roles": [
+    "outfit",
+    "x",
+    "my own label"
+   ],
+   "char_type": "cartoon_3d",
+   "prompt_style": "concise",
+   "is_turnaround": false,
+   "keep_bg": true,
+   "blur_mode": "none"
+  },
+  "keep_audio": true,
+  "prompt": "Replace the main person in <Video 1> with a single character (a fox) from <Picture 1>, with the 3D cartoon design, head-to-body proportions, limb length, surface texture and expression style from <Picture 1> are retained, without stretching into human proportions consistently in every frame, incorporating details from <Picture 2> (outfit, clothing, and wearable styling details for <Subject 1>), <Picture 3> (supplementary reference (my own label)), repeating the same actions and timing, keeping the other people, scene background, camera movement and lighting from <Video 1>."
+ },
+ "29_cartoon_3d_concise": {
+  "params": {
+   "role_desc": "a fox",
+   "extra_ref_images": [
+    "b.png",
+    "",
+    "c.png"
+   ],
+   "extra_ref_roles": [
+    "outfit",
+    "x",
+    "my own label"
+   ],
+   "char_type": "cartoon_3d",
+   "prompt_style": "concise",
+   "is_turnaround": true,
+   "keep_bg": true,
+   "blur_mode": "none"
+  },
+  "keep_audio": false,
+  "prompt": "Replace the main person in <Video 1> with a single character (a fox) from <Picture 1> (which is a multi-view character turnaround sheet of a single character; render only ONE character), with the 3D cartoon design, head-to-body proportions, limb length, surface texture and expression style from <Picture 1> are retained, without stretching into human proportions consistently in every frame, incorporating details from <Picture 2> (outfit, clothing, and wearable styling details for <Subject 1>), <Picture 3> (supplementary reference (my own label)), repeating the same actions and timing, keeping the other people, scene background, camera movement and lighting from <Video 1>."
+ },
+ "30_cartoon_3d_h3_6section": {
+  "params": {
+   "role_desc": "a fox",
+   "extra_ref_images": [
+    "b.png",
+    "",
+    "c.png"
+   ],
+   "extra_ref_roles": [
+    "outfit",
+    "x",
+    "my own label"
+   ],
+   "char_type": "cartoon_3d",
+   "prompt_style": "h3_6section",
+   "is_turnaround": false,
+   "keep_bg": false,
+   "blur_mode": "head_only"
+  },
+  "keep_audio": true,
+  "prompt": "subject_definitions:\n<Subject 1> is the 3D cartoon character a fox from <Picture 1>.\n<Picture 2> provides outfit, clothing, and wearable styling details for <Subject 1>.\n<Picture 3> provides supplementary reference (my own label).\n<Subject 2> is the blurred person in <Video 1>, the one being replaced.\n<Subject 3> is everything else in <Video 1>: the other people and camera movement.\n<Video 1> is the source video for the target video edit.\n<Audio 1> is the synchronized audio track of <Video 1> and is reused in the target video.\n\nsummary:\n[video editing + reference generation + audio reuse] The target video is an edited version of <Video 1>. <Subject 2> is fully replaced by <Subject 1>, who stands in the same position and performs the same actions. Everything else in <Subject 3> stays as it is in <Video 1>.\n\nretention_analysis:\n<Subject 1> (appears in [Shot 1]): fully_preserved - the 3D cartoon design, head-to-body proportions, limb length, surface texture and expression style from <Picture 1> are retained, without stretching into human proportions.\n<Subject 2> (position, actions and blocking): attribute_transfer - the exact position, posture, movements and timing of <Subject 2> are transferred onto <Subject 1> onto its original compact cartoon body.\n<Subject 3> (appears in [Shot 1]): fully_preserved - the other people and camera movement stay exactly as in <Video 1>.\n<Audio 1>: fully_copy - <Audio 1> is reused 1:1 as the target video's complete final audio track.\n\ndetailed_description:\n[Shot 1] In the same framing as <Video 1>, <Subject 1> (a fox) stands exactly where the blurred person stood and repeats the same actions with the same timing, keeping its whole compact cartoon body in proportion, incorporating details from <Picture 2> (outfit, clothing, and wearable styling details for <Subject 1>), <Picture 3> (supplementary reference (my own label)), the blurred person is fully replaced by <Subject 1>. The other people and camera movement stay exactly as in <Video 1>.\n\noverall_soundscape:\nThe audio of <Audio 1> continues unchanged throughout the video.\n\nnon_diegetic_music:\nN/A"
+ },
+ "31_cartoon_3d_h3_6section": {
+  "params": {
+   "role_desc": "a fox",
+   "extra_ref_images": [
+    "b.png",
+    "",
+    "c.png"
+   ],
+   "extra_ref_roles": [
+    "outfit",
+    "x",
+    "my own label"
+   ],
+   "char_type": "cartoon_3d",
+   "prompt_style": "h3_6section",
+   "is_turnaround": true,
+   "keep_bg": true,
+   "blur_mode": "none"
+  },
+  "keep_audio": false,
+  "prompt": "subject_definitions:\n<Subject 1> is the 3D cartoon character a fox from <Picture 1> (which is a multi-view character turnaround sheet of a single character; render only ONE character).\n<Picture 2> provides outfit, clothing, and wearable styling details for <Subject 1>.\n<Picture 3> provides supplementary reference (my own label).\n<Subject 2> is the main person in <Video 1>, the one being replaced.\n<Subject 3> is everything else in <Video 1>: the other people, scene background, camera movement and lighting.\n<Video 1> is the source video for the target video edit.\n\nsummary:\n[video editing + reference generation] The target video is an edited version of <Video 1>. <Subject 2> is fully replaced by <Subject 1>, who stands in the same position and performs the same actions. Everything else in <Subject 3> stays as it is in <Video 1>.\n\nretention_analysis:\n<Subject 1> (appears in [Shot 1]): fully_preserved - the 3D cartoon design, head-to-body proportions, limb length, surface texture and expression style from <Picture 1> are retained, without stretching into human proportions.\n<Subject 2> (position, actions and blocking): attribute_transfer - the exact position, posture, movements and timing of <Subject 2> are transferred onto <Subject 1> onto its original compact cartoon body.\n<Subject 3> (appears in [Shot 1]): fully_preserved - the other people, scene background, camera movement and lighting stay exactly as in <Video 1>.\n\ndetailed_description:\n[Shot 1] In the same framing as <Video 1>, <Subject 1> (a fox) stands exactly where the main person stood and repeats the same actions with the same timing, keeping its whole compact cartoon body in proportion, incorporating details from <Picture 2> (outfit, clothing, and wearable styling details for <Subject 1>), <Picture 3> (supplementary reference (my own label)), the main person is fully replaced by <Subject 1>. The other people, scene background, camera movement and lighting stay exactly as in <Video 1>.\n\noverall_soundscape:\nNatural ambient sound matching the scene.\n\nnon_diegetic_music:\nN/A"
+ },
+ "32_anime_concise": {
+  "params": {
+   "role_desc": "a fox",
+   "extra_ref_images": [
+    "b.png",
+    "",
+    "c.png"
+   ],
+   "extra_ref_roles": [
+    "outfit",
+    "x",
+    "my own label"
+   ],
+   "char_type": "anime",
+   "prompt_style": "concise",
+   "is_turnaround": false,
+   "keep_bg": true,
+   "blur_mode": "none"
+  },
+  "keep_audio": true,
+  "prompt": "Replace the main person in <Video 1> with a single character (a fox) from <Picture 1>, with the anime character design, facial style, hair, outfit and stylized proportions from <Picture 1> are retained consistently in every frame, incorporating details from <Picture 2> (outfit, clothing, and wearable styling details for <Subject 1>), <Picture 3> (supplementary reference (my own label)), repeating the same actions and timing, keeping the other people, scene background, camera movement and lighting from <Video 1>."
+ },
+ "33_anime_concise": {
+  "params": {
+   "role_desc": "a fox",
+   "extra_ref_images": [
+    "b.png",
+    "",
+    "c.png"
+   ],
+   "extra_ref_roles": [
+    "outfit",
+    "x",
+    "my own label"
+   ],
+   "char_type": "anime",
+   "prompt_style": "concise",
+   "is_turnaround": true,
+   "keep_bg": false,
+   "blur_mode": "none"
+  },
+  "keep_audio": false,
+  "prompt": "Replace the main person in <Video 1> with a single character (a fox) from <Picture 1> (which is a multi-view character turnaround sheet of a single character; render only ONE character), with the anime character design, facial style, hair, outfit and stylized proportions from <Picture 1> are retained consistently in every frame, incorporating details from <Picture 2> (outfit, clothing, and wearable styling details for <Subject 1>), <Picture 3> (supplementary reference (my own label)), repeating the same actions and timing, keeping the other people and camera movement from <Video 1>."
+ },
+ "34_anime_h3_6section": {
+  "params": {
+   "role_desc": "a fox",
+   "extra_ref_images": [
+    "b.png",
+    "",
+    "c.png"
+   ],
+   "extra_ref_roles": [
+    "outfit",
+    "x",
+    "my own label"
+   ],
+   "char_type": "anime",
+   "prompt_style": "h3_6section",
+   "is_turnaround": false,
+   "keep_bg": true,
+   "blur_mode": "none"
+  },
+  "keep_audio": true,
+  "prompt": "subject_definitions:\n<Subject 1> is the anime character a fox from <Picture 1>.\n<Picture 2> provides outfit, clothing, and wearable styling details for <Subject 1>.\n<Picture 3> provides supplementary reference (my own label).\n<Subject 2> is the main person in <Video 1>, the one being replaced.\n<Subject 3> is everything else in <Video 1>: the other people, scene background, camera movement and lighting.\n<Video 1> is the source video for the target video edit.\n<Audio 1> is the synchronized audio track of <Video 1> and is reused in the target video.\n\nsummary:\n[video editing + reference generation + audio reuse] The target video is an edited version of <Video 1>. <Subject 2> is fully replaced by <Subject 1>, who stands in the same position and performs the same actions. Everything else in <Subject 3> stays as it is in <Video 1>.\n\nretention_analysis:\n<Subject 1> (appears in [Shot 1]): fully_preserved - the anime character design, facial style, hair, outfit and stylized proportions from <Picture 1> are retained.\n<Subject 2> (position, actions and blocking): attribute_transfer - the exact position, posture, movements and timing of <Subject 2> are transferred onto <Subject 1>.\n<Subject 3> (appears in [Shot 1]): fully_preserved - the other people, scene background, camera movement and lighting stay exactly as in <Video 1>.\n<Audio 1>: fully_copy - <Audio 1> is reused 1:1 as the target video's complete final audio track.\n\ndetailed_description:\n[Shot 1] In the same framing as <Video 1>, <Subject 1> (a fox) stands exactly where the main person stood and repeats the same actions with the same timing, incorporating details from <Picture 2> (outfit, clothing, and wearable styling details for <Subject 1>), <Picture 3> (supplementary reference (my own label)), the main person is fully replaced by <Subject 1>. The other people, scene background, camera movement and lighting stay exactly as in <Video 1>.\n\noverall_soundscape:\nThe audio of <Audio 1> continues unchanged throughout the video.\n\nnon_diegetic_music:\nN/A"
+ },
+ "35_anime_h3_6section": {
+  "params": {
+   "role_desc": "a fox",
+   "extra_ref_images": [
+    "b.png",
+    "",
+    "c.png"
+   ],
+   "extra_ref_roles": [
+    "outfit",
+    "x",
+    "my own label"
+   ],
+   "char_type": "anime",
+   "prompt_style": "h3_6section",
+   "is_turnaround": true,
+   "keep_bg": true,
+   "blur_mode": "head_only"
+  },
+  "keep_audio": false,
+  "prompt": "subject_definitions:\n<Subject 1> is the anime character a fox from <Picture 1> (which is a multi-view character turnaround sheet of a single character; render only ONE character).\n<Picture 2> provides outfit, clothing, and wearable styling details for <Subject 1>.\n<Picture 3> provides supplementary reference (my own label).\n<Subject 2> is the blurred person in <Video 1>, the one being replaced.\n<Subject 3> is everything else in <Video 1>: the other people, scene background, camera movement and lighting.\n<Video 1> is the source video for the target video edit.\n\nsummary:\n[video editing + reference generation] The target video is an edited version of <Video 1>. <Subject 2> is fully replaced by <Subject 1>, who stands in the same position and performs the same actions. Everything else in <Subject 3> stays as it is in <Video 1>.\n\nretention_analysis:\n<Subject 1> (appears in [Shot 1]): fully_preserved - the anime character design, facial style, hair, outfit and stylized proportions from <Picture 1> are retained.\n<Subject 2> (position, actions and blocking): attribute_transfer - the exact position, posture, movements and timing of <Subject 2> are transferred onto <Subject 1>.\n<Subject 3> (appears in [Shot 1]): fully_preserved - the other people, scene background, camera movement and lighting stay exactly as in <Video 1>.\n\ndetailed_description:\n[Shot 1] In the same framing as <Video 1>, <Subject 1> (a fox) stands exactly where the blurred person stood and repeats the same actions with the same timing, incorporating details from <Picture 2> (outfit, clothing, and wearable styling details for <Subject 1>), <Picture 3> (supplementary reference (my own label)), the blurred person is fully replaced by <Subject 1>. The other people, scene background, camera movement and lighting stay exactly as in <Video 1>.\n\noverall_soundscape:\nNatural ambient sound matching the scene.\n\nnon_diegetic_music:\nN/A"
+ }
+}

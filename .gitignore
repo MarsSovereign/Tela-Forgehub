@@ -1,0 +1,14 @@
+node_modules/
+dist/
+target/
+.venv/
+__pycache__/
+*.pyc
+/data/
+/models/
+/tela/
+/outputs/
+*.log
+.env
+
+/release/

@@ -1,0 +1,4 @@
+* text=auto
+*.onnx binary
+*.npz binary
+*.webp binary

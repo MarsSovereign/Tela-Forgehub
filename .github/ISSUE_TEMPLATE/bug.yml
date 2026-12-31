@@ -1,0 +1,34 @@
+name: 问题反馈 / Bug report
+description: 软件出错了，或者和说明不一样 / Something fails or does not do what it says
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: 做了什么，出了什么问题 / What you did and what went wrong
+      description: 有报错就把文字贴上来，截图也可以 / Paste the error text if there is one; screenshots help
+    validations: { required: true }
+  - type: input
+    id: gpu
+    attributes:
+      label: 显卡和显存 / Graphics card and video memory
+      placeholder: RTX 4070 12 GB
+    validations: { required: true }
+  - type: input
+    id: ram
+    attributes:
+      label: 内存 / Memory
+      placeholder: 32 GB
+  - type: input
+    id: version
+    attributes:
+      label: 软件版本 / Version
+      description: 在「设置 → 关于」里 / Under Settings, About
+      placeholder: v0.1.0
+    validations: { required: true }
+  - type: textarea
+    id: check
+    attributes:
+      label: 体检结果 / Result of the check
+      description: 「设置 → 体检与维护 → 体检」。里面可能有你的文件夹名，介意就先删掉 / Settings, Check and repair, Check. It may contain folder names; remove them if you mind
+      render: text

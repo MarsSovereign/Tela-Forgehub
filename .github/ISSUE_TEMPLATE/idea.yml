@@ -1,0 +1,9 @@
+name: 建议 / Suggestion
+description: 想要的功能，或者哪里不好用 / A feature you miss, or something awkward
+labels: [enhancement]
+body:
+  - type: textarea
+    id: idea
+    attributes:
+      label: 你想做什么，现在卡在哪 / What you want to do and what is in the way
+    validations: { required: true }
