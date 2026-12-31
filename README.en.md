@@ -144,4 +144,4 @@ Full terms are in [LICENSE](LICENSE), third-party material in [THIRD_PARTY_NOTIC
 
 tela and the models have licenses of their own; please read them before use.
 
-To read the code or build it yourself, see [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md).
+To read the code or build it yourself, see [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md). To take part, start with [AGENTS.md](AGENTS.md); it leads to the maintainers' pages (in Chinese).

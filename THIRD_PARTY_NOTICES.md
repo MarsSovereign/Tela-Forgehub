@@ -42,6 +42,11 @@ Finding and following people (SAM 3.1), their bodies (SAM 3D Body) and cutting o
 https://github.com/comfyanonymous/ComfyUI
 Licensed under the GNU General Public License v3.0; the licence lies next to the files. They run as a separate program.
 
+## Video Depth Anything
+Depth of a video (`core/forgehub_core/scripts/vision/depth`) comes from
+https://github.com/DepthAnything/Video-Depth-Anything
+Copyright (2025) Bytedance Ltd. and/or its affiliates. Licensed under the Apache License, Version 2.0; the licence lies next to the files.
+
 ## Microsoft Visual C++ runtime
 The packed program contains unchanged files of the Visual C++ Redistributable (`msvcp140.dll`, `vcruntime140.dll` and others in `core/python`),
 Copyright (c) Microsoft Corporation, shipped along under the Visual Studio redistribution terms.

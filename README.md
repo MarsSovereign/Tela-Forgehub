@@ -144,4 +144,4 @@ tela 支持的模型有限，目前还没有音乐和语音模型。所以 Forge
 
 tela 和各个模型有它们自己的许可，使用前请看一下。
 
-想看代码或自己打包，见 [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md)（英文）。
+想看代码或自己打包，见 [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md)（英文）。想参与开发，先看[维护者知识库](docs/wiki/README.md)：架构、经验、决定和来源都在里面。
