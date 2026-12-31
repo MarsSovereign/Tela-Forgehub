@@ -1,6 +1,6 @@
 // Native file dialogs in the desktop app; a plain path prompt in a browser (dev only).
 import { open, save } from "@tauri-apps/plugin-dialog";
-import { revealItemInDir } from "@tauri-apps/plugin-opener";
+import { openUrl, revealItemInDir } from "@tauri-apps/plugin-opener";
 
 export type PickKind = "image" | "video" | "audio" | "media" | "zip" | "text";
 
@@ -38,6 +38,11 @@ export async function pickSavePath(suggested: string): Promise<string | null> {
   if (!isTauri()) return window.prompt("save to", suggested);
   const ext = suggested.split(".").pop() ?? "";
   return save({ defaultPath: suggested, filters: ext ? [{ name: ext.toUpperCase(), extensions: [ext] }] : [] });
+}
+
+/** A web page, in the user's own browser. */
+export async function openSite(url: string) {
+  if (isTauri()) await openUrl(url); else window.open(url, "_blank", "noopener");
 }
 
 export async function reveal(path: string) {

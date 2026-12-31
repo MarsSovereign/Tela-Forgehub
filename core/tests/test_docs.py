@@ -6,7 +6,8 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 WIKI = ROOT / "docs" / "wiki"
-PAGES = [ROOT / "AGENTS.md", *sorted(WIKI.glob("*.md"))]
+MANUAL = ROOT / "docs" / "manual"
+PAGES = [ROOT / "AGENTS.md", *sorted(WIKI.glob("*.md")), *sorted(MANUAL.rglob("*.md"))]
 
 
 def heads(p: Path) -> set[str]:
@@ -25,8 +26,45 @@ def test_links_lead_somewhere():
 
 
 def test_every_page_is_in_the_index():
-    index = (WIKI / "README.md").read_text(encoding="utf-8")
-    assert [p.name for p in WIKI.glob("*.md") if p.name != "README.md" and f"({p.name})" not in index] == []
+    for folder in (WIKI, MANUAL, MANUAL / "en"):
+        index = (folder / "README.md").read_text(encoding="utf-8")
+        assert [p.name for p in folder.glob("*.md") if p.name != "README.md" and f"({p.name})" not in index] == []
+
+
+def test_the_manual_names_what_is_on_the_screen():
+    """Buttons and menus stand in the manual as they are called in the program: a new name there has to come here too."""
+    i18n, core = ROOT / "app" / "src" / "i18n", ROOT / "core" / "forgehub_core"
+    rows = [line.split("|") for line in (i18n / "create.txt").read_text(encoding="utf-8").splitlines() if line.count("|") >= 2]
+    rest = "".join(f.read_text(encoding="utf-8") for f in (i18n / "index.ts", *core.glob("*.py")))
+    others = {"更多信息", "仍要运行", "建立 N 个镜头", "quotes"}                                    # Windows' own, one with a number in it, and the word itself
+    for folder, column, quoted in ((MANUAL, 1, r"「([^」]+)」"), (MANUAL / "en", 2, r"“([^”]+)”")):
+        screen = "\n".join(r[column] for r in rows) + rest
+        for p in folder.glob("*.md"):
+            for path in re.findall(quoted, p.read_text(encoding="utf-8")):
+                for name in (re.sub(r"^[＋▶⇩✦⚙\s+]+|[▾…\s]+$", "", x.strip()) for x in path.split("→")):
+                    assert not name or name in others or name in screen, f"{p.relative_to(MANUAL)}: {name}"
+
+
+def test_the_manual_is_the_same_in_both_languages():
+    """The same pages with the same chapters, tables and pictures: the program finds chapters by counting."""
+    shape = lambda p: [(m[1] or m[2] or "|") for m in re.finditer(r"^(?:(#+) |(!)\[|\|-)", p.read_text(encoding="utf-8"), re.M)]  # noqa: E731
+    assert {p.name for p in MANUAL.glob("*.md")} == {p.name for p in (MANUAL / "en").glob("*.md")}
+    for p in MANUAL.glob("*.md"):
+        assert shape(p) == shape(MANUAL / "en" / p.name), p.name
+
+
+def test_the_manual_comes_through_the_core():
+    from fastapi import FastAPI
+    from fastapi.testclient import TestClient
+    from forgehub_core.api_manual import add_manual_routes
+    app = FastAPI()
+    add_manual_routes(app)
+    c = TestClient(app)
+    assert c.get("/api/manual/README").json()["text"].startswith("# 使用手册")
+    assert c.get("/api/manual/README?lang=en").json()["text"].startswith("# User manual")
+    assert c.get("/api/manual-image/main.webp").status_code == 200
+    assert [c.get(f"/api/manual/{x}").status_code for x in ("nope", "..%2FKNOWN_ISSUES", "../KNOWN_ISSUES")] == [404, 404, 404]
+    assert c.get("/api/manual-image/..%2F..%2FREADME.md").status_code == 404
 
 
 def test_code_map_and_code_agree():
@@ -55,4 +93,4 @@ def test_ledger_is_written_from_its_source():
 
 def test_nothing_of_somebodys_computer():
     for p in [*PAGES, WIKI / "sources.json"]:
-        assert not re.search(r"\b[A-Za-z]:[\\/](?!/)|[\w.]+@[\w]+\.(com|cn|net)\b", p.read_text(encoding="utf-8")), p.name
+        assert not re.search(r"\b[A-Za-z]:[\\/](?!/|Program Files)|[\w.]+@[\w]+\.(com|cn|net)\b", p.read_text(encoding="utf-8")), p.name

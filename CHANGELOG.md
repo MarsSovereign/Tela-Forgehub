@@ -1,5 +1,9 @@
 # 更新记录 / Changelog
 
+## 下一版 / Next
+
+- 使用手册，可以在软件里打开（右上角「手册」或 F1），会翻到和当前页面对应的那一页 / User manual inside the program (Manual, or F1), open at what goes with the current page
+
 ## v0.1.0（测试版 / beta）· 2026-12-31
 
 第一个公开版本。 / First public version.

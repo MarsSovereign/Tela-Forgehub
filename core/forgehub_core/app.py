@@ -65,6 +65,7 @@ from .api_films import add_film_routes
 from .assistant import Assistant, add_assistant_routes
 from .mcp import McpServer, firewall
 from .tools import Desk, ToolError, inside
+from .api_manual import add_manual_routes
 from .api_manage import add_manage_routes
 from .api_elements import add_element_routes
 from .api_sheet import add_sheet_routes
@@ -1165,6 +1166,7 @@ def create_app(data_dir: Path, token: str, webui_recipes: Path | None = None) ->
     add_sheet_routes(app, renderer, queue, projects)
     film_done[0] = add_film_routes(app, renderer, queue, projects, programs, settings=lambda: store.settings, media=probe, data_dir=data_dir)
     add_storyboard_routes(app, renderer, queue, projects, media=probe, settings=lambda: store.settings, data_dir=data_dir, allowed=_allowed)
+    add_manual_routes(app)
     add_setup_routes(app, settings=lambda: store.settings, models=models)
     add_manage_routes(app, renderer, queue, projects, settings=lambda: store.settings, update_settings=put_settings, models=models, tela_version=lambda: system()["tela_version"], data_dir=data_dir)
     add_queue_routes(app, queue, after, left_over, models=models, media=lambda f: media_info(ffprobe(), f), ffmpeg=lambda: store.settings.resolved_ffmpeg())

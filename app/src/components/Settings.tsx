@@ -241,7 +241,7 @@ function Video({ s, set }: PageProps) {
 
 const KEYS: [string, string[]][] = [
   ["draft", ["Ctrl+↵", "Ctrl+Shift+↵"]], ["new", ["Ctrl+N"]], ["undo", ["Ctrl+Z", "Ctrl+Y"]], ["play", ["Space"]], ["step", ["← →", "Shift+← →"]], ["shot", ["↑", "↓"]], ["take", ["[", "]"]],
-  ["compare", ["C"]], ["grab", ["F"]], ["mark", ["I", "O"]], ["split", ["S"]], ["note", ["N"]], ["panels", ["Ctrl+B", "Ctrl+Alt+B", "Ctrl+J"]], ["focus", ["Shift+F"]], ["hw", ["Ctrl+Shift+H"]],
+  ["compare", ["C"]], ["grab", ["F"]], ["mark", ["I", "O"]], ["split", ["S"]], ["note", ["N"]], ["panels", ["Ctrl+B", "Ctrl+Alt+B", "Ctrl+J"]], ["focus", ["Shift+F"]], ["hw", ["Ctrl+Shift+H"]], ["manual", ["F1"]],
 ];
 
 function Queue({ core, s, set }: PageProps) {

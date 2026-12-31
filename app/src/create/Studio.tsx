@@ -36,6 +36,8 @@ import { useTreeJobs } from "./versions";
 import { SOUND_TABS } from "./SoundForm";
 import { useFilms } from "./useFilms";
 import { AssistantPanel } from "./Assistant";
+import { ManualPanel } from "./Manual";
+import { pageFor } from "./manualPages";
 import { Gallery, type Result } from "./Gallery";
 import { useSounds } from "./useSounds";
 import { useStory } from "./useStory";
@@ -98,6 +100,7 @@ export function Studio({ core, connected, jobs, queue, projectEvent, talk, model
   const [gallery, setGallery] = useState(false);
   const [helper, setHelper] = useState(() => localStorage.getItem("fh.assistant") === "1");
   useEffect(() => localStorage.setItem("fh.assistant", helper ? "1" : "0"), [helper]);
+  const [book, setBook] = useState<{ to: string; n: number } | null>(null);                 // the manual, open at a page
   const goal = useRef<Result | null>(null);          // a result to show once its project is open
   const [panels, setPanels] = useState(() => stored("fh.view", VIEW0));
   const [liveOff, setLiveOff] = useState<string | null>(null);   // the job whose preview was closed; null until the queue is known
@@ -782,6 +785,8 @@ export function Studio({ core, connected, jobs, queue, projectEvent, talk, model
     try { setProject((await core.req<{ project: Project }>("POST", `/api/projects/${encodeURIComponent(pid)}/${dir}`)).project); } catch (e) { fail(e); }
   };
 
+  const openBook = () => setBook((b) => (b ? null : { to: pageFor({ space, tab, lower, kind: shot ? kindOf(paramsOf(shot)) : "gen", empty: !Object.keys(raw?.shots ?? {}).length }), n: Date.now() }));
+
   // ---- keyboard ------------------------------------------------------------------------------------------
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -789,6 +794,7 @@ export function Studio({ core, connected, jobs, queue, projectEvent, talk, model
       const typing = /^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName) && (el as HTMLInputElement).type !== "range" && (el as HTMLInputElement).type !== "checkbox";
       const k = e.key.toLowerCase();
       const hit = (f: () => void) => { e.preventDefault(); f(); };
+      if (k === "f1") return hit(openBook);
       if (e.ctrlKey && k === "a" && (!typing || el.tagName === "SELECT")) e.preventDefault();            // not the whole window in blue
       if (ask || remind || text || upscale || mask || library || workflow || person || refmod || story.dialogs || sounds.dialogs) return;
       if (e.ctrlKey && k === "enter") return hit(() => { if (still) void pics.render(); else if (up) void ups.render(); else if (taking) void els.render(); else if (carding) sheets.render(); else if (loud) sounds.render(); else if (whole) films.all(); else if (shot) void render(shot, e.shiftKey); });
@@ -915,6 +921,7 @@ export function Studio({ core, connected, jobs, queue, projectEvent, talk, model
         <button className="ghost icon" title={`${t("top.redo")} (Ctrl+Shift+Z)`} disabled={!project.can_redo} onClick={() => void history("redo")}>↷</button>
         <button className="ghost" onClick={() => setGallery(true)}>{t("gal.button")}</button>
         <button className={`ghost ${helper ? "on" : ""}`} onClick={() => setHelper(!helper)}>{t("asst.title")}</button>
+        <button className={`ghost ${book ? "on" : ""}`} title={t("man.h")} onClick={openBook}>{t("man.button")}</button>
         <button className="ghost" onMouseDown={(e) => e.stopPropagation()} onClick={() => setQueueOpen(!queueOpen)}>{queue.paused ? "❙❙ " : ""}{t("top.queue")}{active.length ? ` ${active.length} · ${Math.round((running?.progress ?? 0) * 100)}%` : queue.left?.length ? " •" : ""}{failed ? <span className="err"> {t("queue.nFailed", { n: failed })}</span> : null} ▾</button>
         <DropButton label={t("top.render")} items={renderMenu} openMenu={setMenu} />
         <span className="vsep" /><DropButton label={t("top.view")} items={viewMenu} openMenu={setMenu} />{topRight}
@@ -1022,6 +1029,7 @@ export function Studio({ core, connected, jobs, queue, projectEvent, talk, model
             </div>}
           </Panel></>}
         </Group>
+        {book && !focus && <ManualPanel core={core} at={book} onClose={() => setBook(null)} fail={fail} />}
         {helper && !focus && <AssistantPanel core={core} pid={pid} stamp={talk} jobs={jobs} shot={shot ? { id: shot.id, name: shot.name } : null} onClose={() => setHelper(false)} fail={fail} />}
         {!show.right && !focus && <button className="handle r" onClick={() => toggle("right")}>⟨</button>}
         {!show.bottom && !focus && !other && <button className="handle b" onClick={() => toggle("bottom")}>⌃ {t("tl.title")}</button>}

@@ -342,6 +342,7 @@ export class Core {
   }
 
   /** A small still of a picture. */
+  manualImage(name: string) { return `${this.base}/api/manual-image/${encodeURIComponent(name)}?token=${encodeURIComponent(this.info.token)}`; }
   stepUrl(job: string, step: number, i: number) { return `${this.base}/api/jobs/${job}/preview/${step}/${i}?token=${encodeURIComponent(this.info.token)}`; }
   thumbUrl(path: string) { return `${this.mediaUrl(path)}&thumb=1`; }
   mediaUrl(path: string) {

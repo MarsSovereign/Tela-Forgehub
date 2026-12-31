@@ -21,6 +21,7 @@
 | `safe_files.py`、`recycle.py`、`storage.py`、`tether.py` | 安全写文件、系统回收站、重复文件合并、子进程一起结束 |
 | `library.py`、`material.py`、`history.py`、`recipes.py` | 素材文件夹、镜头素材的用途说明、生成记录、配方 |
 | `models.py`、`downloads.py`、`repair.py`、`api_manage.py`、`api_setup.py` | 找模型、下载、修复 tela 和 FFmpeg、检查更新、首次配置 |
+| `api_manual.py` | 把 `docs/manual` 里的手册交给软件里的手册窗口 |
 
 模型下载清单在 `assets/catalog.json`；表情迁移等用到的模型写在 `api_face_motion.py` 的 `WEIGHTS` 和 `PARTS`。
 
@@ -76,6 +77,7 @@
 | `create/Characters.tsx`、`create/CharacterSheet.tsx`、`create/Elements.tsx`、`create/Upscale.tsx`、`create/SoundDesk.tsx`、`create/Gallery.tsx`、`create/Queue.tsx`、`create/Assistant.tsx` | 角色、人物卡、要素提取、超分、音频、作品、队列、助手 |
 | `create/ProjectSetup.tsx`、`create/Start.tsx`、`create/Dialogs.tsx`、`create/Workflow.tsx`、`create/absent.tsx`、`create/ui.tsx` | 项目设置、空项目引导、对话框、导入工作流、缺模型提示、通用控件 |
 | `create/useStory.tsx`、`create/usePictures.tsx`、`create/useSounds.tsx`、`create/useFilms.tsx`、`create/useElements.tsx`、`create/useSheet.tsx`、`create/useUpscale.tsx` | 各工作区的状态 |
+| `create/Manual.tsx`、`create/manualPages.ts`、`create/markdown.ts` | 手册窗口、哪一页对应哪个界面、读 Markdown |
 | `components/` | 设置、首次配置、模型库、AI 服务设置、蒙版画笔、出错兜底 |
 | `i18n/create.txt` | 界面文字，改完用 `tools/mkstr.py` 生成 `create.ts` |
 

@@ -509,6 +509,7 @@ set.k.note|在播放位置加标注|Note at the playhead
 set.k.panels|左栏 / 右栏 / 时间线|Left / right / timeline
 set.k.focus|专注模式|Focus mode
 set.k.hw|硬件监控窗|Hardware window
+set.k.manual|使用手册|User manual
 set.version|Forgehub 版本|Forgehub version
 set.projects|项目默认位置|Folder for new projects
 set.projects.h|新建的项目放在这里，马上生效。已有的项目留在原处，照样能打开。留空就放在软件文件夹里|New projects are made here, from now on. Those you have stay where they are and still open. Empty: in the folder of the program
@@ -1403,6 +1404,11 @@ gal.use.h|复制一份，原作品不动|A copy; the original stays
 gal.empty|没有符合的作品|Nothing here
 gal.more|再显示一些|Show more
 asst.title|助手|Assistant
+man.button|手册|Manual
+man.title|使用手册|User manual
+man.h|打开和当前页面对应的说明（F1）|Help for the page that is open (F1)
+man.index|目录|Contents
+man.back|返回|Back
 asst.empty|说你想做什么。查看和修改它会直接做，都能撤销；出片、出图这类重活会先给你一张确认卡。|Say what you want. It looks and edits by itself, all of it can be undone; before rendering it shows a card for you to confirm.
 asst.ph|比如：把这段故事拆成 6 个镜头|For example: split this story into 6 shots
 asst.at|当前镜头：{n}|Current shot: {n}

@@ -108,6 +108,10 @@ To use them, install each one as its own page describes, get the models inside t
 
 Pictures and videos work without them. The sound that comes with a video is made by H3 and needs neither.
 
+## Manual
+
+The [user manual](docs/manual/en/README.md) goes by what you want to do: write a shot, keep a person the same, join shots, swap people, make pictures and songs, export, and what to do when something goes wrong.
+
 ## Questions
 
 **How do I update?**

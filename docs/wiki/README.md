@@ -1,7 +1,7 @@
 # Forgehub 维护者知识库
 
 写给维护者和他们的 AI 助手：软件怎么搭的、为什么这样做、踩过什么坑、东西从哪来。
-用户看的说明在 [README](../../README.md) 和 [已知问题](../KNOWN_ISSUES.md)。
+用户看的说明在[使用手册](../manual/README.md)和[已知问题](../KNOWN_ISSUES.md)。
 
 | 页面 | 内容 | 什么时候看 |
 |---|---|---|
@@ -24,4 +24,5 @@
 - **随改动一起更新**：代码和它的记录放在同一个提交里。
 - **来源台账**改的是 [sources.json](sources.json)，`sources.md` 由 `python tools/sources.py --write` 生成。
 - 这里会公开：不写个人信息、本机路径和密钥。
-- `core/tests/test_docs.py` 会检查链接、代码地图有没有漏文件、台账是否同步。
+- 改了界面文字或功能，**使用手册也要跟着改**。中文在 `docs/manual`，英文在 `docs/manual/en`，页和章节要一一对应。手册里「」（英文是 “”）括起来的名字必须和界面一致。
+- `core/tests/test_docs.py` 会检查链接、代码地图有没有漏文件、台账是否同步、手册里的按钮名是否还在。
