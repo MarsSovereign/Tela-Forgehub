@@ -1,5 +1,6 @@
 """What the assistant and programs on the MCP interface can do. Each tool goes through the program's own routes, so it does exactly what
-the window does. kind: read | edit (undoable) | heavy (renders, writes files: the assistant asks the user first)."""
+the window does. kind: read | edit (undoable) | heavy (renders, writes files: the user is asked
+first) | plan (the assistant's own: a plan with buttons)."""
 from __future__ import annotations
 
 import asyncio
@@ -12,7 +13,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Callable
 
-from . import routes as R, shared as SH
+from . import guides as G, routes as R, shared as SH
 from .api_storyboard import NO_WINDOW
 from .projects import SCRATCH_ID, kind_of
 
@@ -217,9 +218,18 @@ def _these(d: Desk, a: dict) -> list[str]:
     return [d.shot({**a, "shot": x}) for x in a["shots"]]
 
 
+def _guide(d: Desk, a: dict) -> str:
+    try:
+        return G.guide(str(a["topic"]))
+    except LookupError as e:
+        raise ToolError(str(e)) from None
+
+
 def _render(d: Desk, a: dict) -> Any:
     route = d.data(a)[1]
     body = {"stage": a.get("stage") if a.get("stage") in ("draft", "final") else "draft", "confirmed": True}
+    if a.get("scale"):
+        body["scale"] = max(.25, min(1.0, float(a["scale"])))
     if a.get("shots"):
         body["shots"] = _these(d, a)
         body["which"] = "shots"
@@ -355,6 +365,9 @@ PERSON = {"kind": ("string", "empty: a character | place | prop: an object"), "d
           "line": ("string", "a sentence it says, for the voice sample"), "refs": ("list[string]", "files of pictures")}
 S = {**P, "route": ("string", "route id; default: the current one")}
 TOOLS: dict[str, Tool] = {t.name: t for t in (
+    Tool("read_guide", "read", "How to do things well here. Read the topic of your task before you start: start (first of all) | planning | shots | characters | joining | script | recipes | checking | music-film | pictures | sound. For questions about the program and its buttons the user manual: manual/README lists its pages, in English manual/en/README.",
+         _guide, {"topic": ("string!", "")}),
+    Tool("propose_plan", "plan", "Shows the user a plan with the buttons \"do it\" and \"change it\", and waits. Nothing is done by it.", lambda d, a: "shown", {"plan": ("string!", "what would be made or changed, in the user's language, plain text with line breaks; what you made up is marked")}),
     Tool("list_projects", "read", "All projects.", lambda d, a: [{k: p.get(k) for k in ("id", "name", "shots", "updated")} for p in d.projects.list()]),
     Tool("get_project", "read", "A project's shots in order (prompt, length, state: none | ok | changed | chain | cast: someone or something it names was changed), style, wish and avoid (hold for every prompt you write), characters, sounds, films.", _project, S),
     Tool("get_shot", "read", "All settings of one shot.", lambda d, a: _short(R.params_of(d.data(a)[0].data, d.data(a)[1], d.shot(a))), {**S, "shot": ("string!", "id, name or number")}),
@@ -389,7 +402,7 @@ TOOLS: dict[str, Tool] = {t.name: t for t in (
          {**P, "character": ("string!", "name or id"), "name": ("string", "new name"), **PERSON}),
     Tool("make_character", "heavy", "Draws a character from its description and designs its voice; the results become its references by themselves.", _make_character,
          {**P, "character": ("string!", "name or id"), "views": ("list[string]", "four: head and three full figures in one picture, what a render needs | face | body | sheet | moods; a place: wide | reverse; a prop: item | angles"), "voice": ("boolean", "needs its voice and line"), "settings": ("object", "picture settings; without: those of the project's last picture")}),
-    Tool("render_shots", "heavy", "Renders shots: the ones named, or those without a fitting version.", _render, {**S, "shots": ("list[string]", ""), "all": ("boolean", "every shot again"), "stage": ("string", "draft | final"),
+    Tool("render_shots", "heavy", "Renders shots: the ones named, or those without a fitting version.", _render, {**S, "shots": ("list[string]", ""), "all": ("boolean", "every shot again"), "stage": ("string", "draft | final"), "scale": ("number", "smaller than the shot is set, for drafts: 0.5 is half as wide and high"),
          "voices_first": ("boolean", "the characters' lines are spoken in their own voices first and drive the shots"), "music": ("boolean", "afterwards an instrumental for the whole film, on its music track")}),
     Tool("draw_stills", "heavy", "One picture of each shot's opening, far quicker than video: to judge framing and looks before rendering. Without shots: those that have none yet.", _stills,
          {**S, "shots": ("list[string]", ""), "use": ("boolean", "each becomes its shot's first frame when drawn"), "count": ("integer", "pictures for each shot"), "settings": ("object", "picture settings; without: those of the project's last picture")}),

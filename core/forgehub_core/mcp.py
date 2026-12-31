@@ -42,7 +42,48 @@ def _host_ok(host: str, lan: bool) -> bool:
     return lan and (name in addresses() or name == socket.gethostname().lower())
 
 
-def mcp_app(desk: Desk, token: Callable[[], str], lan: Callable[[], bool]) -> FastAPI:
+class Asks:
+    """Renders another program wants. The user allows them in the window; until then nothing starts."""
+
+    def __init__(self, on: Callable[[], bool], tell: Callable[[dict], None], wait: float = 50):
+        self.on, self.tell, self.wait = on, tell, wait
+        self.free = False                                                   # allowed until the program ends
+        self._open: dict[str, dict] = {}
+        self._lock = threading.Lock()
+
+    def public(self) -> list[dict]:
+        with self._lock:
+            return [{k: x[k] for k in ("id", "tool", "args")} for x in self._open.values() if x["yes"] is None]
+
+    def run(self, name: str, args: dict, do: Callable[[], object]) -> object:
+        if TOOLS.get(name) is None or TOOLS[name].kind != "heavy" or self.free or not self.on():
+            return do()
+        key = json.dumps([name, args], sort_keys=True, ensure_ascii=False)
+        with self._lock:
+            x = self._open.setdefault(key, {"id": secrets.token_hex(4), "tool": name, "args": args, "yes": None, "said": threading.Event()})
+        self.tell({"type": "asks", "items": self.public()})
+        if not x["said"].wait(self.wait):
+            raise ToolError("Not started yet: the user is asked in the Forgehub window and has not answered. Tell them, and call the same tool with the same arguments again to go on waiting.")
+        with self._lock:
+            first = self._open.pop(key, None) is not None                   # the same call twice at once: it starts only once
+        if not x["yes"]:
+            raise ToolError("The user said no. Do not try again; ask them what they would like instead.")
+        if not first:
+            raise ToolError("Already started by the same call.")
+        return do()
+
+    def decide(self, id: str, yes: bool, always: bool = False) -> None:
+        with self._lock:
+            self.free = self.free or yes and always
+            for x in self._open.values():
+                if x["yes"] is None and (x["id"] == id or yes and always):
+                    x["yes"] = yes
+                    x["said"].set()
+        self.tell({"type": "asks", "items": self.public()})
+
+
+def mcp_app(desk: Desk, token: Callable[[], str], lan: Callable[[], bool], asks: Asks | None = None) -> FastAPI:
+    tools = {k: t for k, t in TOOLS.items() if t.kind != "plan"}
     app = FastAPI(title="Tela Forgehub MCP", docs_url=None, redoc_url=None, openapi_url=None)
 
     @app.middleware("http")
@@ -63,15 +104,18 @@ def mcp_app(desk: Desk, token: Callable[[], str], lan: Callable[[], bool]) -> Fa
         if method == "initialize":
             want = params.get("protocolVersion")
             return ok({"protocolVersion": want if want in VERSIONS else VERSIONS[0], "capabilities": {"tools": {}}, "serverInfo": {"name": "tela-forgehub", "version": __version__},
-                       "instructions": "Makes videos, pictures and sound in Tela Forgehub. Renders are jobs: they return ids, list_jobs tells how far they are. Files are fetched from /file?project=ID&file=FILE with the same token."})
+                       "instructions": "Makes videos, pictures and sound in Tela Forgehub. Call read_guide with topic start first, then with the topic of your task: it says how to work here and what gives good results. Renders, songs and exports start only when the user allows them in the Forgehub window: talk the plan through with them first. They are jobs: they return ids, list_jobs tells how far they are. Files are fetched from /file?project=ID&file=FILE with the same token."})
         if method == "ping":
             return ok({})
         if method == "tools/list":
-            return ok({"tools": [{"name": t.name, "description": t.about, "inputSchema": t.schema(), "annotations": {"readOnlyHint": t.kind == "read"}} for t in TOOLS.values()]})
+            return ok({"tools": [{"name": t.name, "description": t.about, "inputSchema": t.schema(), "annotations": {"readOnlyHint": t.kind == "read"}} for t in tools.values()]})
         if method == "tools/call":
             try:
-                got = desk.run(str(params.get("name")), params.get("arguments") or {})
-                content = [{"type": "image", "mimeType": "image/jpeg", "data": base64.b64encode(x).decode()} for x in got] if params.get("name") == "look" else [{"type": "text", "text": json.dumps(got, ensure_ascii=False)}]
+                name, args = str(params.get("name")), params.get("arguments") or {}
+                if name not in tools:
+                    raise ToolError(f"no such tool: {name}")
+                got = asks.run(name, args, lambda: desk.run(name, args)) if asks else desk.run(name, args)
+                content = [{"type": "image", "mimeType": "image/jpeg", "data": base64.b64encode(x).decode()} for x in got] if params.get("name") == "look" else [{"type": "text", "text": got if isinstance(got, str) else json.dumps(got, ensure_ascii=False)}]
                 return ok({"content": content, "isError": False})
             except ToolError as e:
                 return ok({"content": [{"type": "text", "text": str(e)}], "isError": True})
@@ -107,9 +151,10 @@ def mcp_app(desk: Desk, token: Callable[[], str], lan: Callable[[], bool]) -> Fa
 class McpServer:
     """Runs beside the core while it is switched on."""
 
-    def __init__(self, desk: Desk, settings: Callable):
+    def __init__(self, desk: Desk, settings: Callable, tell: Callable[[dict], None] = lambda e: None):
         self.settings = settings
-        self.app = mcp_app(desk, lambda: settings().mcp_token, lambda: settings().mcp_lan)
+        self.asks = Asks(lambda: settings().mcp_ask, tell)
+        self.app = mcp_app(desk, lambda: settings().mcp_token, lambda: settings().mcp_lan, self.asks)
         self.error, self._server, self._at = "", None, None
         self._lock = threading.Lock()
 
@@ -148,7 +193,7 @@ class McpServer:
 
     def state(self) -> dict:
         s = self.settings()
-        return {"running": self._at is not None, "error": self.error, "urls": [f"http://{h}:{s.mcp_port}/mcp" for h in ("127.0.0.1", *(addresses() if s.mcp_lan else ()))], "tools": [{"name": t.name, "about": t.about} for t in TOOLS.values()]}
+        return {"running": self._at is not None, "error": self.error, "urls": [f"http://{h}:{s.mcp_port}/mcp" for h in ("127.0.0.1", *(addresses() if s.mcp_lan else ()))], "tools": [{"name": t.name, "about": t.about} for t in TOOLS.values() if t.kind != "plan"], "asks": self.asks.public()}
 
 
 def firewall(port: int, on: bool) -> None:

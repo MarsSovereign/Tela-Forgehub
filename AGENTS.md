@@ -20,4 +20,5 @@ Rules that hold everywhere:
 5. Interface texts exist in Chinese and English: edit `app/src/i18n/create.txt`, then run `tools/mkstr.py`.
 6. Read how upstream does it before trying things out, and do few, short, low-resolution test renders.
 7. With a change goes its record: a lesson with date, version and numbers; a decision with its reason; a source in `docs/wiki/sources.json`. One fact is written in one place. `core/tests/test_docs.py` checks what can be checked.
-8. Nothing private in the repository: no paths, names or keys of somebody's computer.
+8. `skills/tela-forgehub` is what an AI reads that *uses* the program. A new tool or a changed way of working goes in there too.
+9. Nothing private in the repository: no paths, names or keys of somebody's computer.

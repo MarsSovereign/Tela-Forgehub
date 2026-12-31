@@ -1,6 +1,6 @@
 [project]
 name = "forgehub-core"
-version = "0.1.0"
+version = "0.1.1"
 description = "Tela Forgehub core service"
 requires-python = ">=3.11,<3.12"
 license = { file = "../LICENSE" }

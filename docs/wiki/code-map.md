@@ -58,7 +58,8 @@
 | `writer/split.py`、`writer/cast.py`、`writer/boards.py`、`writer/lyrics.py`、`writer/text_files.py` | 拆剧本、写角色、分镜图、歌词、读剧本文件 |
 | `writer/face.py`、`writer/people.py`、`writer/new_place.py`、`writer/material_look.py` | 看图看视频再写：表情、找人、换场景、认素材 |
 | `writer/claude_code.py`、`writer/local_cli.py`、`writer/local_models.py`、`writer/library.py` | 命令行 AI、本地模型、提示词库 |
-| `assistant.py`、`tools.py`、`mcp.py` | 内置助手、工具表、给外部 AI 的接口 |
+| `assistant.py`、`tools.py`、`mcp.py` | 内置助手、工具表、给外部 AI 的接口（含出片前的确认） |
+| `guides.py` | 把 `skills/tela-forgehub` 和使用手册交给 AI 按主题读 |
 
 ## 单独运行的脚本
 `scripts/face_worker.py`、`scripts/audio_worker.py`、`scripts/skeleton.py`、`scripts/rife.py`、`scripts/rife_interp.py`、`scripts/seam_bridge.py`、`scripts/join_clip.py`、`scripts/upscale_parts.py`。

@@ -1409,7 +1409,13 @@ man.title|使用手册|User manual
 man.h|打开和当前页面对应的说明（F1）|Help for the page that is open (F1)
 man.index|目录|Contents
 man.back|返回|Back
-asst.empty|说你想做什么。查看和修改它会直接做，都能撤销；出片、出图这类重活会先给你一张确认卡。|Say what you want. It looks and edits by itself, all of it can be undone; before rendering it shows a card for you to confirm.
+asst.empty|说你想做什么，它会先和你商量再动手。修改都能撤销；出片、出图前一定会先问你。|Say what you want; it talks it over with you before it starts. Changes can be undone, and it always asks before it renders.
+asst.try|可以这样说，点一下就填进来：|You could say, click to use:
+asst.try.1|我想做个短片，先帮我理一理想法|I'd like to make a short film. Help me sort out the idea first
+asst.try.2|把下面这段故事拆成镜头：|Split this story into shots:
+asst.try.3|看看刚出的几镜，哪里不好？|Look at the newest shots. What is not good?
+asst.try.4|显存不够怎么办？具体点哪里？|Not enough video memory: what can I do, and where do I click?
+asst.more|更多例子|More examples
 asst.ph|比如：把这段故事拆成 6 个镜头|For example: split this story into 6 shots
 asst.at|当前镜头：{n}|Current shot: {n}
 asst.send|发送|Send
@@ -1418,6 +1424,26 @@ asst.busy|正在处理…|Working…
 asst.clear|清空|Clear
 asst.clearAsk|清空这个项目的对话？项目内容不受影响。|Clear this project's talk? The project itself stays.
 asst.go|开始|Go
+asst.plan|方案|Plan
+asst.plan.yes|就这样做|Do it
+asst.plan.no|我要改|Change it
+asst.plan.say|哪里要改？直接说|What should be different? Just say it
+asst.t.propose_plan|方案|Plan
+asst.s.agreed|已同意|Agreed
+llm.manner|助手的做事方式|How the assistant works
+llm.manner.h|出片、配音、导出不管选哪种都会先问你。更细的要求可以写成 skill，在下面「应用场景 → 助手对话」里加上|Whatever you choose, it asks before it renders, records or exports. Finer wishes can be written as a skill and added below, under Uses
+llm.manner.ask|每步都问|Ask about everything
+llm.manner.ask.h|改一个字也先给方案，你点头才做|Even a word in a prompt is only changed after your yes
+llm.manner.plan|大事先商量|Larger things first as a plan
+llm.manner.plan.h|明确的小改动直接做，其他先给方案|Small clear changes right away, everything else as a plan
+llm.manner.free|直接动手|Get on with it
+llm.manner.free.h|改动直接做，做完告诉你；都能撤销|Changes are made and then told; all can be undone
+mcp.ask|出片前要我确认|Ask me before renders
+mcp.ask.h|其他程序要出片、配音、导出时，先在这里弹窗问你|When another program wants to render, record or export, a window asks you first
+mcp.asks|其他程序想要：{x}|Another program wants: {x}
+mcp.asks.yes|允许|Allow
+mcp.asks.no|不允许|Do not allow
+mcp.asks.always|这次打开软件期间都允许|Allow all until the program is closed
 asst.no|不用|No
 asst.s.started|进行中|Running
 asst.s.done|完成|Done
@@ -1433,6 +1459,7 @@ asst.t.list_recipes|查看预设|Presets
 asst.t.list_voices|查看声音|Voices
 asst.t.list_jobs|查看队列|Queue
 asst.t.look|看画面|Look at the picture
+asst.t.read_guide|查指南|Read the guide
 asst.t.create_project|新建项目|New project
 asst.t.import_files|导入文件|Import files
 asst.t.upload|上传文件|Upload
@@ -1450,6 +1477,10 @@ asst.t.make_speech|配音|Make speech
 asst.t.make_film|自动成片|Make a film
 asst.t.export_film|导出成片|Export the film
 asst.t.cancel_job|取消任务|Cancel a job
+asst.a.project|项目|Project
+asst.a.scale|缩小到|Scaled to
+asst.a.character|角色|Character
+asst.a.views|画哪些|Views
 asst.a.stage|用于|For
 asst.a.shots|镜头|Shots
 asst.a.all|全部重出|Every shot again

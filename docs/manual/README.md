@@ -20,7 +20,8 @@
 
 ## 软件本身
 - [模型、配方和速度](models.md)
-- [接上 AI](ai.md)：写提示词、内置助手、让 Claude 等程序来操作
+- [接上 AI](ai.md)：写提示词，让 Claude 等程序来操作
+- [怎么用助手](assistant.md)：和它商量着做片子，有例子可以照着说；skill 是什么
 - [项目、备份和更新](projects.md)
 - [出问题了怎么办](trouble.md)
 

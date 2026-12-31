@@ -112,6 +112,18 @@ Pictures and videos work without them. The sound that comes with a video is made
 
 The [user manual](docs/manual/en/README.md) goes by what you want to do: write a shot, keep a person the same, join shots, swap people, make pictures and songs, export, and what to do when something goes wrong.
 
+## Let an AI do it with you
+
+Connect a language model (Qwen, Claude, a local one), click “Assistant” at the top right and say what you want:
+
+> I'd like a short film about meeting again on a rainy night
+> Make shot 3 a sunset, change nothing else
+> Look at the new shots. What is not good?
+
+It asks what it needs to know, shows a plan, starts when you agree, and shows you every step. More examples: [How to use the assistant](docs/manual/en/assistant.md).
+
+**Claude Code, Codex and other AIs can work in Forgehub too.** [`skills/tela-forgehub`](skills/tela-forgehub/SKILL.md) is the manual for them: how to write a shot, how to keep a person the same, what was tried and did not work. The assistant has it built in; for others see [What is the skill?](docs/manual/en/assistant.md#what-is-the-skill)
+
 ## Questions
 
 **How do I update?**

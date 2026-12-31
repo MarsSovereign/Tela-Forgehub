@@ -20,7 +20,8 @@ Look for what you want to do. Every page has the steps first, then tips and thin
 
 ## The program itself
 - [Models, recipes and speed](models.md)
-- [Connect an AI](ai.md): writing prompts, the assistant, letting Claude and others work in it
+- [Connect an AI](ai.md): writing prompts, letting Claude and others work in it
+- [How to use the assistant](assistant.md): make a film by talking, with examples to copy; what the skill is
 - [Projects, backups and updates](projects.md)
 - [When something goes wrong](trouble.md)
 

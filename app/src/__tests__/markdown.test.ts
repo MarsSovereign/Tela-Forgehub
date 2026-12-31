@@ -11,6 +11,7 @@ it("reads what the manual is written with", () => {
   expect(headingId("RIFE / 补帧，怎么用")).toBe("rife--补帧怎么用");
   const [h, l, t, c] = parse("# x\n1. a\n   - b\n2. c\n\n| p | q |\n|---|---|\n| 1 | 2 |\n```\n- no list\n```");
   expect([h.kind, l.kind, t.kind, c.kind]).toEqual(["head", "list", "table", "code"]);
+  expect(parse("> a\n>\n> **b**\n\nc").map((x) => x.kind)).toEqual(["quote", "text"]);
   expect(l.kind === "list" && [l.ordered, l.items.length, l.items[0].sub.length]).toEqual([true, 2, 1]);
 });
 

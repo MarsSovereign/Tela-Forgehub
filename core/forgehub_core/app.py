@@ -1172,10 +1172,10 @@ def create_app(data_dir: Path, token: str, webui_recipes: Path | None = None) ->
     add_queue_routes(app, queue, after, left_over, models=models, media=lambda f: media_info(ffprobe(), f), ffmpeg=lambda: store.settings.resolved_ffmpeg())
 
     desk = Desk(inside(app, token), projects, lambda: store.settings.resolved_ffmpeg())
-    helper = Assistant(data_dir / "assistant", desk, queue.broadcast)
+    helper = Assistant(data_dir / "assistant", desk, queue.broadcast, manner=lambda: store.settings.assistant_manner)
     app.state.assistant = helper
     add_assistant_routes(app, helper)
-    mcp = McpServer(desk, lambda: store.settings)
+    mcp = McpServer(desk, lambda: store.settings, queue.broadcast)
 
     @app.get("/api/mcp")
     def mcp_state():
@@ -1185,7 +1185,9 @@ def create_app(data_dir: Path, token: str, webui_recipes: Path | None = None) ->
 
     @app.post("/api/mcp")
     def mcp_do(body: dict):
-        """{new_token: true} | {firewall: bool}"""
+        """{new_token: true} | {firewall: bool} | {ask: id, yes: bool, always: bool}"""
+        if body.get("ask"):
+            mcp.asks.decide(str(body["ask"]), bool(body.get("yes")), bool(body.get("always")))
         if body.get("new_token"):
             store.update({"mcp_token": secrets.token_urlsafe(24)})
         if "firewall" in body:

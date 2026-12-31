@@ -169,6 +169,7 @@ export function Mcp({ core, s, set, fail }: PageProps & { fail: Fail }) {
     <Row label={t("mcp.token")} help={t("mcp.token.h")} wide>
       <div className="set-path"><input readOnly value={token} /><button onClick={() => setShow(!show)}>{t(show ? "set.hide" : "set.show")}</button><button onClick={() => m && void navigator.clipboard.writeText(m.token)}>{t("cmd.copy")}</button><button disabled={busy} onClick={() => void act({ new_token: true })}>{t("mcp.new")}</button></div>
     </Row>
+    <Row label={t("mcp.ask")} help={t("mcp.ask.h")}>{onOff(s.mcp_ask, (v) => set({ mcp_ask: v }))}</Row>
     <Row label={t("mcp.lan")} help={t("mcp.lan.h")}>{onOff(s.mcp_lan, (v) => set({ mcp_lan: v }))}</Row>
     <Row label={t("mcp.fw")} help={t("mcp.fw.h")}><div className="btnrow"><button disabled={busy || !s.mcp_lan} onClick={() => void act({ firewall: true })}>{t("mcp.fw.on")}</button><button disabled={busy} onClick={() => void act({ firewall: false })}>{t("mcp.fw.off")}</button></div></Row>
     <Row label={t("mcp.config")} help={t("mcp.config.h")} wide><pre className="set-raw">{config(token)}</pre><div className="btnrow"><button onClick={() => m && void navigator.clipboard.writeText(config(m.token))}>{t("cmd.copy")}</button></div></Row>

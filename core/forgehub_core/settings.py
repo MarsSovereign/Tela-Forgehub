@@ -46,6 +46,8 @@ class Settings(BaseModel):
     theme: str = "dark"              # dark | light | auto
     mcp_enabled: bool = False
     mcp_port: int = 17870
+    mcp_ask: bool = True             # other programs render only when the user allows it
+    assistant_manner: str = "plan"   # ask: a plan before any change | plan: before larger ones | free: changes right away
     mcp_lan: bool = False            # also from other computers of this network
     mcp_token: str = ""
     notify_sound: bool = True        # when the queue has run empty

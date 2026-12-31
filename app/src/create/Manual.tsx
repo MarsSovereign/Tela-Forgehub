@@ -36,6 +36,7 @@ export function ManualPanel({ core, at, onClose, fail }: { core: Core; at: { to:
       <div className="man-text" ref={box}>
         {blocks.map((b, i) => b.kind === "head" ? (() => { const H = `h${Math.min(b.level, 4)}` as "h1"; return <H key={i} data-id={b.id}>{line(b.spans)}</H>; })()
           : b.kind === "text" ? <p key={i}>{line(b.spans)}</p>
+          : b.kind === "quote" ? <blockquote key={i}>{line(b.spans)}</blockquote>
           : b.kind === "list" ? <div key={i}>{list(b.items, b.ordered)}</div>
           : b.kind === "table" ? <table key={i}><thead><tr>{b.head.map((c, k) => <th key={k}>{line(c)}</th>)}</tr></thead><tbody>{b.rows.map((r, k) => <tr key={k}>{r.map((c, j) => <td key={j}>{line(c)}</td>)}</tr>)}</tbody></table>
           : b.kind === "code" ? <pre key={i}>{b.text}</pre>

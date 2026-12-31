@@ -112,6 +112,18 @@ tela 支持的模型有限，目前还没有音乐和语音模型。所以 Forge
 
 [使用手册](docs/manual/README.md)按“想做什么”来分：写镜头、让同一个人出镜、接镜头、换人、画图、写歌、导出，以及出问题了怎么办。
 
+## 让 AI 来帮你做
+
+接上一个大模型（通义、Claude、本地模型都行），点右上角「助手」，直接说想做什么：
+
+> 我想做个雨夜重逢的短片
+> 第 3 镜改成黄昏，其他不变
+> 看看刚出的几镜，哪里不好
+
+它会先问清楚、给方案，你点头才动手，做一步给你看一步。更多例子见[怎么用助手](docs/manual/assistant.md)。
+
+**也能让 Claude Code、Codex 等 AI 来操作 Forgehub。** 仓库里的 [`skills/tela-forgehub`](skills/tela-forgehub/SKILL.md) 就是写给它们看的说明书：怎么写镜头、怎么让人物不变样、哪些做法试过不行。内置助手已经带着它；外部 AI 的装法见 [Skill 是什么](docs/manual/assistant.md#skill-是什么)。
+
 ## 常见问题
 
 **怎么更新？**

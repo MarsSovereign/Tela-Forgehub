@@ -210,7 +210,12 @@ export interface Settings {
   mcp_enabled: boolean;
   mcp_port: number;
   mcp_lan: boolean;
+  mcp_ask: boolean;
+  assistant_manner: string;
 }
+
+/** A render another program wants, waiting for the user. */
+export interface AskItem { id: string; tool: string; args: Record<string, unknown> }
 
 interface Place { path: string; found: boolean; free_gb: number }
 export interface SettingsStatus {
@@ -235,7 +240,7 @@ export interface SystemInfo {
   gpu_holder: string | null;
 }
 
-export type CoreEvent = { type: "job"; job: Job; line?: string } | { type: "project"; id: string; what: string } | { type: "models" } | { type: "assistant"; id: string }
+export type CoreEvent = { type: "job"; job: Job; line?: string } | { type: "project"; id: string; what: string } | { type: "models" } | { type: "assistant"; id: string } | { type: "asks"; items: AskItem[] }
   | ({ type: "queue"; ids: string[] } & Pick<QueueState, "paused" | "order" | "expect">) | ({ type: "shutdown" } & ShutdownState) | { type: "left"; left: LeftJob[] };
 
 export const DEFAULT_PARAMS: GenParams = {

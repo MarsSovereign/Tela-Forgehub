@@ -1,8 +1,13 @@
 # 更新记录 / Changelog
 
-## 下一版 / Next
+## v0.1.1（测试版 / beta）· 2026-12-31
 
 - 使用手册，可以在软件里打开（右上角「手册」或 F1），会翻到和当前页面对应的那一页 / User manual inside the program (Manual, or F1), open at what goes with the current page
+- 助手先商量再动手：提问、给方案、点头才做，做一步停一步；做事方式可以选 / The assistant talks a plan through before it starts, and works step by step; how much it asks can be chosen
+- 助手面板里有例子可以点，手册有「怎么用助手」一页 / Examples to click in the assistant, and a page about it in the manual
+- AI 技能 `skills/tela-forgehub`，内置助手和外部 AI 共用；问软件怎么用，会查手册 / An agent skill shared by the assistant and other programs; questions about the program are looked up in the manual
+- 外部 AI 出片前会弹窗问你 / Other programs have to ask before they render
+- 修复：通义等模型的工具调用认不出来；连看几个镜头只看到最后一个 / Fixed: tool calls of Qwen and others were not understood; of several shots looked at only the last was seen
 
 ## v0.1.0（测试版 / beta）· 2026-12-31
 

@@ -5,6 +5,7 @@ export interface Item { spans: Span[]; sub: Item[]; ordered: boolean }
 export type Block =
   | { kind: "head"; level: number; id: string; spans: Span[] }
   | { kind: "text"; spans: Span[] }
+  | { kind: "quote"; spans: Span[] }
   | { kind: "list"; ordered: boolean; items: Item[] }
   | { kind: "table"; head: Span[][]; rows: Span[][][] }
   | { kind: "code"; text: string }
@@ -28,7 +29,7 @@ export function spans(s: string): Span[] {
 
 const cells = (row: string) => row.trim().replace(/^\||\|$/g, "").split("|").map((c) => spans(c.trim()));
 const ITEM = /^(\s*)(-|\d+\.)\s+(.*)$/;
-const plain = (l: string) => l.trim() && !/^(#{1,6} |```|\||---\s*$|!\[)/.test(l) && !ITEM.test(l);
+const plain = (l: string) => l.trim() && !/^(#{1,6} |```|\||>|---\s*$|!\[)/.test(l) && !ITEM.test(l);
 
 export function parse(text: string): Block[] {
   const lines = text.replace(/\r/g, "").split("\n"), out: Block[] = [];
@@ -39,6 +40,7 @@ export function parse(text: string): Block[] {
     else if (image) { out.push({ kind: "image", alt: image[1], src: image[2] }); i++; }
     else if (/^---\s*$/.test(l)) { out.push({ kind: "line" }); i++; }
     else if (l.startsWith("```")) { const from = ++i; while (i < lines.length && !lines[i].startsWith("```")) i++; out.push({ kind: "code", text: lines.slice(from, i++).join("\n") }); }
+    else if (l.startsWith(">")) { const from = i; while (i < lines.length && lines[i].startsWith(">")) i++; out.push({ kind: "quote", spans: spans(lines.slice(from, i).map((x) => x.replace(/^> ?/, "")).filter(Boolean).join("\n")) }); }
     else if (l.startsWith("|")) { const from = i; while (i < lines.length && lines[i].startsWith("|")) i++; const [h, , ...rows] = lines.slice(from, i); out.push({ kind: "table", head: cells(h), rows: rows.map(cells) }); }
     else if (ITEM.test(l)) {
       const items: Item[] = [], ordered = /\d/.test(ITEM.exec(l)![2]);

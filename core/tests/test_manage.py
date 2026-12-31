@@ -220,7 +220,7 @@ def test_mcp_speaks_the_protocol_and_keeps_strangers_out(core):
         except requests.ConnectionError:
             time.sleep(.05)
     assert rpc("initialize", {"protocolVersion": "2025-03-26"}).json()["result"]["protocolVersion"] == "2025-03-26"
-    assert {t["name"] for t in rpc("tools/list").json()["result"]["tools"]} == set(TOOLS)
+    assert {t["name"] for t in rpc("tools/list").json()["result"]["tools"]} == set(TOOLS) - {"propose_plan"}          # it has a talk of its own
     assert requests.post(url, json={}, timeout=5).status_code == 401
     assert rpc("ping", Host="evil.example").status_code == 403 and rpc("ping", Origin="http://evil.example").status_code == 403
     assert requests.post(url, json={"jsonrpc": "2.0", "method": "notifications/initialized"}, headers={"Authorization": f"Bearer {token}"}, timeout=5).status_code == 202
@@ -234,6 +234,7 @@ def test_mcp_speaks_the_protocol_and_keeps_strangers_out(core):
     assert [s["continues"] for s in shots] == [False, True] and shots[0]["seconds"] == 4
     assert tool("update_shot", project="片", shot="1", prompt="a red door opens")[0] is False
     assert json.loads(tool("get_shot", project="片", shot="开门")[1])["prompt"] == "a red door opens"
+    c.put("/api/settings", json={"mcp_ask": False})                          # otherwise it waits for the user, see test_guides.py
     assert tool("render_shots", project="片")[0] and "checkpoint" in tool("render_shots", project="片")[1]
     assert tool("nothing")[0] and tool("get_shot", project="片")[1] == "missing: shot"
     up = tool("upload", project="片", name="a.png", data="aGVsbG8=")

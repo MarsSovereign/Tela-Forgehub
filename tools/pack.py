@@ -55,6 +55,7 @@ def main() -> None:
     shutil.copytree(ROOT / "licenses", OUT / "licenses")
     shutil.copytree(ROOT / "docs" / "images", OUT / "docs" / "images")                       # what the README shows and links to
     shutil.copytree(ROOT / "docs" / "manual", OUT / "docs" / "manual")                       # the program opens it
+    shutil.copytree(ROOT / "skills", OUT / "skills")                                         # what an AI reads before it works here
     for f in ("KNOWN_ISSUES.md", "DEVELOPMENT.md"):
         shutil.copy2(ROOT / "docs" / f, OUT / "docs" / f)
     files = [f for f in OUT.rglob("*") if f.is_file() and f.relative_to(OUT).parts[0] not in KEEP]

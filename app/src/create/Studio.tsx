@@ -1030,7 +1030,7 @@ export function Studio({ core, connected, jobs, queue, projectEvent, talk, model
           </Panel></>}
         </Group>
         {book && !focus && <ManualPanel core={core} at={book} onClose={() => setBook(null)} fail={fail} />}
-        {helper && !focus && <AssistantPanel core={core} pid={pid} stamp={talk} jobs={jobs} shot={shot ? { id: shot.id, name: shot.name } : null} onClose={() => setHelper(false)} fail={fail} />}
+        {helper && !focus && <AssistantPanel core={core} pid={pid} stamp={talk} jobs={jobs} shot={shot ? { id: shot.id, name: shot.name } : null} onClose={() => setHelper(false)} onManual={() => setBook({ to: "assistant", n: Date.now() })} fail={fail} />}
         {!show.right && !focus && <button className="handle r" onClick={() => toggle("right")}>⟨</button>}
         {!show.bottom && !focus && !other && <button className="handle b" onClick={() => toggle("bottom")}>⌃ {t("tl.title")}</button>}
       </div>

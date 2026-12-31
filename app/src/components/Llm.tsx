@@ -72,6 +72,10 @@ export function LlmPage({ core, s, set }: PageProps) {
     {v.llm_services.some((x) => ON_THIS_PC.test(x.base)) && <div className="btnrow"><label className="chk" title={t("llm.free.h")}><input type="checkbox" checked={s.llm_free_gpu} onChange={(e) => void set({ llm_free_gpu: e.target.checked })} /> {t("llm.free")}</label>
       <button onClick={() => void free()}>{t("llm.freeNow")}</button>{freed && <span className={`set-note ${freed.bad ? "bad" : ""}`}>{freed.text}</span>}</div>}
 
+    <h3 className="llm-h">{t("llm.manner")}</h3>
+    <p className="set-lead">{t("llm.manner.h")}</p>
+    {(["plan", "ask", "free"] as const).map((k) => <label key={k} className="chk"><input type="radio" name="manner" checked={s.assistant_manner === k} onChange={() => void set({ assistant_manner: k })} /> {t(`llm.manner.${k}`)} <span className="dim">{t(`llm.manner.${k}.h`)}</span></label>)}
+
     <h3 className="llm-h">{t("llm.scenes")}</h3>
     <p className="set-lead">{t("llm.scenes.h")}</p>
     <label className="chk"><input type="checkbox" checked={s.llm_auto_analyze} onChange={(e) => void set({ llm_auto_analyze: e.target.checked })} /> {t("set.autoSee")}</label>

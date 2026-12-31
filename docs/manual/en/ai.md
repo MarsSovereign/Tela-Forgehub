@@ -30,17 +30,16 @@ Write the style and wishes for the whole film under “Project → Style, wishes
 Each task can use another model under “Uses”, with writing rules of your own (skill files) if you like.
 
 ## The assistant
-Click “Assistant” at the top right and say what you want:
-- "Split this story into 6 shots"
-- "Make shot 3 a sunset, change nothing else"
-- "Drafts of everything that has none"
-
-It looks and edits by itself, and all of that can be undone. Before anything that takes time, such as rendering, it shows you a card to confirm.
-
-It does not know the program very well yet. Do complicated things yourself, or ask for them in steps.
+Once an AI is connected, click “Assistant” at the top right and say what you want. It talks things over first and starts when you agree. How to talk to it, what it can do, and examples: [How to use the assistant](assistant.md).
 
 ## Let Claude and other programs work in it
 1. “⚙ → Other programs (MCP)”, and turn it on.
 2. Copy “Configuration” into the MCP settings of the other program.
 
-It can do what the assistant can, but **there are no cards to confirm**: renders go straight into the queue. Do not give the key to anyone; if it may have leaked, click “New key”.
+It can do what the assistant can, and reads the same guide. When it wants to render, record or export, Forgehub asks you in a window, and nothing starts before you allow it. If that is too often, tick “Allow all until the program is closed”, or turn off “Ask me before renders”.
+
+Do not give the key to anyone; if it may have leaked, click “New key”.
+
+To have it know Forgehub better, give it the skill too: [What is the skill?](assistant.md#what-is-the-skill)
+
+> The window that asks before renders comes with versions after v0.1.0.
