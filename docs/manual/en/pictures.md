@@ -2,7 +2,7 @@
 
 This is the page “Images”. It needs a picture model; tick pictures under [Get models](models.md).
 
-![Images](../../images/image.webp)
+![Images](../../images/image-en.webp)
 
 ## Two models
 - **H3-Image**: good at realism and references. Take this one if you are not sure.

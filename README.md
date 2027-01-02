@@ -4,187 +4,187 @@
 
 # Tela Forgehub
 
-**在自己的电脑上，把一个点子做成一条片子：写镜头、出画面、接镜头、配声音、导出。**
+**Turn an idea into a finished film on your own computer: write shots, render, join them, add sound, export.**
 
-[下载](https://github.com/MarsSovereign/Tela-Forgehub/releases) · [三步开始](#三步开始) · [常见问题](#常见问题) · [English](README.en.md)
+[Download](https://github.com/MarsSovereign/Tela-Forgehub/releases) · [Three steps to start](#three-steps-to-start) · [Questions](#questions) · [中文](README.zh-CN.md)
 
 </div>
 
-![雪夜点灯：四个镜头都用 Forgehub 生成](docs/images/demo.gif)
+![Lighting the lamps on a snowy night: all four shots were made in Forgehub](docs/images/demo.gif)
 
-> 目前是**测试版**。功能都能用，但只在作者自己的电脑上长期跑过。遇到问题请[告诉我们](https://github.com/MarsSovereign/Tela-Forgehub/issues)。
+> This is a **beta**. Everything in it works, but it has only been used at length on the author's own computer. Please [tell us](https://github.com/MarsSovereign/Tela-Forgehub/issues) what goes wrong.
 
-## v0.2.0-beta：加了片场
+## v0.2.0-beta: the 3D stage
 
-这个版本最大的变化是**片场**。你可以在 3D 里摆场景、排走位、架机位，再把它交给镜头出片。人站在哪、怎么走、镜头怎么动，都照着你排的来。
+The biggest change in this version is the **3D stage**. Set up a place, block people and cameras in 3D, and give it to a shot. Where people stand, how they walk and what the camera does follow what you staged.
 
-![片场：左边加东西，中间摆场景和人，下面排时间，右边调机位](docs/images/stage.webp)
+![The stage: things to add on the left, the place and its people in the middle, the timing below, the camera on the right](docs/images/stage-en.webp)
 
-左边是排好的走位，右边是照着它出的片：
+On the left what was staged, on the right the shot made from it:
 
-![左：片场里的走位；右：成片](docs/images/stage-result.webp)
+![Left: on the stage; right: the finished shot](docs/images/stage-result.webp)
 
-- 可以自己摆，也可以说一句话让 AI 排。
-- 场景可以用简单的灰色布局，也可以让 AI 搭一间真实的房间，再拿着相机走进去拍照。
-- 怎么用，见[手册的片场一页](docs/manual/stage.md)。
+- Arrange it yourself, or say in a sentence how it goes and let an AI do it.
+- Use plain grey layouts, or have an AI build a real room and walk into it with a camera.
+- How it works: [the page in the manual](docs/manual/en/stage.md).
 
-> **片场还在开发的早期，所以这一版是 beta 测试版**。你可能会碰到各种 bug 和不顺手的地方，我会在后面的版本里持续改进。更新前请备份 `data` 文件夹，碰到问题请[告诉我](https://github.com/MarsSovereign/Tela-Forgehub/issues)。
+> **The stage is at an early point, which is why this is a beta.** You may meet all kinds of bugs and rough edges; it will be improved from version to version. Back up your `data` folder before you update, and please [tell me](https://github.com/MarsSovereign/Tela-Forgehub/issues) what goes wrong.
 
-### 为什么还没有 MAGI-2
+### Why there is no MAGI-2 yet
 
-tela 已经支持 MAGI-2，但 Forgehub 这一版没有跟进。主要是它在普通家用电脑上还不实用：最小的版本也有约 170 GB；按 tela 作者的实测，一条 5 秒、512×896 的片子，在 24 GB 的 RTX 4090 上要 8 分钟，在 RTX 3090 上要 27 分钟。
+tela supports MAGI-2, but this version of Forgehub does not. The main reason is that it is not practical on an ordinary home computer yet: the smallest version is about 170 GB, and by the measurements of tela's author a clip of 5 seconds at 512×896 takes 8 minutes on a 24 GB RTX 4090 and 27 minutes on an RTX 3090.
 
-这不是放弃。我已经计划单独开一个分支来做，也一直在关注社区的进展，会在合适的时候加入正式版。
+It is not off the table. A branch of its own is planned, I keep following what the community does, and it will come into a regular release when the time is right.
 
-## 写在前面
+## A few words first
 
-### 为什么做它
+### Why I made this
 
-说来不怕大家笑话，我自己就是个 ComfyUI 新手。
+I don't mind admitting it: I am a ComfyUI beginner myself.
 
-ComfyUI 非常优秀：开放、自由、生态完善，前沿模型刚发布，往往很快就能用上。可它的另一面，是复杂和臃肿。网上的教程、工作流和节点铺天盖地，质量却良莠不齐，看得人眼花缭乱。一个普通人如果没人指点，光是弄明白该从哪里下手，就可能已经耗光了热情。
+ComfyUI is excellent. It is open and free, its ecosystem is rich, and new models often run in it soon after they appear. The other side of that is how complex and heavy it has become. Tutorials, workflows and nodes are everywhere, good and bad mixed together, and it is dizzying to look at. Without someone to guide them, ordinary people can run out of enthusiasm before they have even worked out where to begin.
 
-后来我偶然遇见了 [tela](https://github.com/sfumato-ai/tela)。它把高效运行 MiniMax-H3 这类开源视频模型的门槛降低了不少，让用普通家用电脑的朋友，也能痛痛快快地把脑海里的画面做出来。在这里，我想真诚地对 tela 的开发者说一声：谢谢你们。
+Then I happened upon [tela](https://github.com/sfumato-ai/tela). It made it far easier to run open video models such as MiniMax-H3 efficiently, so that people with an ordinary home computer can also enjoy bringing the pictures in their heads to life. To the developers of tela, sincerely: thank you.
 
-tela 也启发了我：既然它降低了硬件的门槛，那我能不能也做点什么，把使用的门槛再降低一些？
+tela also set me thinking. If it could lower the bar for hardware, could I make something that lowers the bar for using it?
 
-Forgehub 就是从这个念头开始的。
+That thought is where Forgehub began.
 
-### 想把它做成什么
+### What I want it to be
 
-一套依托 tela 运行时、**以项目为核心**的内容创作实用工具集。
+A practical set of tools for making content, built on the tela runtime, **with the project at its centre**.
 
-### 关于我，和它的不足
+### About me, and what is still lacking
 
-这是我第一次从头开发一款应用。经验不足，时间也仓促，很多设计还很粗糙，不完善的地方一定不少。界面设计、操作逻辑和新手指引，我都会在后面的版本里继续打磨。
+This is the first application I have built from scratch. I lack experience and time was short, so much of the design is still rough, and there is surely plenty left to improve. I will keep working on the design, the way things operate and the guidance for newcomers in the versions to come.
 
-我的条件也有限。整个开发过程，靠的是一张 RTX 3070 16 GB 老卡，跑 AI 只能算刚刚入门。为了效率，测试基本都是在低分辨率、低步数下完成的。更高的规格、别的显卡上会遇到什么，我没能一一验证。
+My means are limited too. The whole of development was done on one ageing RTX 3070 16 GB, which is entry level for AI. To save time, nearly all testing was at low resolution and with few steps. I could not check everything that may happen at higher settings or on other cards.
 
-所以，如果你用得不顺手，或者碰到了问题，请一定[告诉我](https://github.com/MarsSovereign/Tela-Forgehub/issues)。每一条反馈我都会认真看，并尽快修复。
+So if something feels awkward or goes wrong, please do [tell me](https://github.com/MarsSovereign/Tela-Forgehub/issues). I will read every report carefully and fix problems as soon as I can.
 
-### 期待与你同行
+### Come and build it with me
 
-一个人的精力和见识终究有限。如果你也认同这个想法，诚挚地邀请你加入进来。无论是写代码、做设计、写教程、帮忙测试，还是只提一条建议，对这个项目都是实实在在的帮助。
+One person's energy and knowledge only go so far. If this idea speaks to you, I warmly invite you to join in. Code, design, tutorials, testing or a single suggestion: each is a real help to this project.
 
-### 我的承诺，和一个请求
+### My promise, and one request
 
-**Forgehub 会一直开源。**
+**Forgehub will always be open source.**
 
-也欢迎你在它的基础上二次开发，做出更好的东西。我只有一个要求：**二次开发的版本，也必须保持开源。**
+You are welcome to build on it and make something better. I ask only one thing: **versions built on it must stay open source too.**
 
-严禁利用信息差倒卖本软件，或把它改成闭源产品收费。它本来就是为了降低门槛而做的，请不要让它变成别人面前的又一道门槛。
+Do not resell this software to people who don't know it is free, and do not turn it into a closed, paid product. It was made to lower a barrier; please don't make it one more barrier in front of someone else.
 
-## 它能做什么
+## What it does
 
-Forgehub 是一个 Windows 桌面软件。图片和视频由 [tela](https://github.com/sfumato-ai/tela) 在你自己的显卡上生成，模型主要是 MiniMax-H3 和 Ideogram 4.6。素材和成片都留在你的电脑里。
+Forgehub is a desktop program for Windows. Pictures and videos are made on your own graphics card by [tela](https://github.com/sfumato-ai/tela), mainly with MiniMax-H3 and Ideogram 4.6. Your material and your films stay on your computer. The interface comes in Chinese and English; the pictures below show the Chinese one.
 
-![主界面](docs/images/main.webp)
+![Main window](docs/images/main-en.webp)
 
-- **一个项目从头做到尾**：镜头列表、时间线、素材库、角色库都在一个窗口里，最后直接导出整片。
-- **视频**：文字、图片、首尾帧、多张参考图、参考视频和声音都能用来出片；还能续写、换人、改视频内容、局部重绘、迁移表情。
-- **同一个镜头多出几版，不会乱**：故事板树谱里一版一张卡，看得到每一版接的是哪一版。点一张卡，整条线跟着换，提示词和设置也一起回来。
-- **3D 片场**：在 3D 里摆场景、排走位、架机位，说一句话也能排。人物站哪、镜头怎么动都照着来，换个机位还是同一个地方。
-- **镜头接得上**：可以接着上一镜的结尾拍，也可以两头锁住重拍中间。
-- **角色只建一次**：做一张人物卡，写提示词时用 @名字 就能让这个人出镜。
-- **自动成片**：放一首歌或一段旁白，按声音分好镜头，再出整片。
-- **收尾**：放大、补帧、字幕、配乐、接缝调色，也能导出工程给剪辑软件继续剪。
+- **One project from start to finish**: list of shots, timeline, library and characters in one window, and the whole film exported from there.
+- **Video**: from words, pictures, first and last frames, several references, reference videos and sounds. Also continuing a clip, swapping people, changing a video, repainting a part and carrying over facial expressions.
+- **Many versions of a shot without a mess**: the story tree has one card per version and shows which version it was made from. Click a card and the whole line changes with it, prompt and settings included.
+- **A 3D stage**: set up a place, block people and cameras in 3D, or just say how it goes. People and camera follow it, and another angle is still the same place.
+- **Shots that join**: go on from the end of the shot before, or retake a shot with both ends held.
+- **Characters made once**: make a character sheet, then write @name in a prompt to have them in the shot.
+- **Auto film**: give it a song or a narration; it plans shots to the sound and makes the film.
+- **Finishing**: upscaling, frame interpolation, subtitles, music, colour matching at the joins, and export for an editing program.
 
-| 故事板树谱 | 人物卡 |
+| Story tree | Character sheet |
 |---|---|
-| ![故事板树谱](docs/images/tree.webp) | ![人物卡](docs/images/sheet.webp) |
-| **图片** | **首次配置** |
-| ![图片](docs/images/image.webp) | ![首次配置](docs/images/setup.webp) |
+| ![Story tree](docs/images/tree-en.webp) | ![Character sheet](docs/images/sheet-en.webp) |
+| **Images** | **First steps** |
+| ![Images](docs/images/image-en.webp) | ![First steps](docs/images/setup-en.webp) |
 
-## 需要什么电脑
+## What you need
 
-| | 要求 |
+| | |
 |---|---|
-| 系统 | Windows 10 / 11，64 位 |
-| 显卡 | NVIDIA RTX 30 / 40 / 50 系，驱动支持 CUDA 12.8 或更新 |
-| 内存 | 建议 32 GB 以上 |
-| 硬盘 | 软件约 230 MB。做视频要的模型，INT4 约 33 GB，INT8 约 54 GB |
+| System | Windows 10 / 11, 64-bit |
+| Graphics card | NVIDIA RTX 30 / 40 / 50 series, with a driver that supports CUDA 12.8 or newer |
+| Memory | 32 GB or more recommended |
+| Disk | About 230 MB for the program. The models for video take about 33 GB (INT4) or 54 GB (INT8) |
 
-开发和测试一直在 RTX 3070 16 GB、内存 32 GB 的电脑上进行。显存更小的卡没有测过。
+It was developed and tested on an RTX 3070 16 GB with 32 GB of memory. Cards with less video memory have not been tested.
 
-参考速度：上面演示里的镜头是 1280×704、5 秒、带一张参考图、4 步，在一张 RTX 3080 20 GB 上每条约 70 秒。
+For a sense of speed: the shots above are 1280×704, 5 seconds, one reference picture, 4 steps, and took about 70 seconds each on an RTX 3080 20 GB.
 
-## 三步开始
+## Three steps to start
 
-1. **下载解压**：到[下载页](https://github.com/MarsSovereign/Tela-Forgehub/releases)下载 `Tela-Forgehub-win64.zip`，解压到一个能写入的文件夹（不要放进 `C:\Program Files`），双击 `Tela Forgehub.exe`。
-2. **跟着「首次配置」走**：它会检查电脑，再下载 tela、FFmpeg 和模型。以前在 ComfyUI 里下过的模型，把文件夹加进来就能用，不用重新下载。
-3. **出第一条片**：点「自己写一个镜头」，在「配方」里选一个「入门 Starter」，写一句话，按 `Ctrl+Enter`。
+1. **Download and unpack**: get `Tela-Forgehub-win64.zip` from the [releases](https://github.com/MarsSovereign/Tela-Forgehub/releases), unpack it into a folder you can write to (not `C:\Program Files`) and open `Tela Forgehub.exe`.
+2. **Follow "First steps"**: it checks your computer, then downloads tela, FFmpeg and the models. If you already have models, for instance in ComfyUI, add their folder and nothing is downloaded twice.
+3. **Make a first clip**: click "Write a shot yourself", choose one of the "Starter" recipes, write a sentence and press `Ctrl+Enter`.
 
-**第一条建议小一点、短一点**：低分辨率、2～3 秒，先确认能跑通，再往大了调。
+**Keep the first one small and short**: a low resolution and 2 to 3 seconds. Once that works, go larger.
 
-> **Windows 提示“未知发布者”怎么办？** 软件没有买代码签名证书，所以第一次打开时 Windows 可能会拦一下。点「更多信息 → 仍要运行」就能打开。不放心的话，可以先用下载页给出的 SHA-256 核对文件。
+> **Windows says "Unknown publisher"?** The program has no paid code-signing certificate, so Windows may stop it the first time. Choose "More info", then "Run anyway". If in doubt, check the file against the SHA-256 on the release page first.
 
-## 精细的 3D 场景要另外安装 Blender
+## Finely made 3D places need Blender
 
-片场自带的简单布局直接就能用。想让软件搭一间真实的房间，或者用自己的 3D 场景，要先装免费的 [Blender](https://www.blender.org/download/)（4.2 或更新），软件会自己找到它。让 AI 搭场景还要[接上一个能看图的 AI](docs/manual/ai.md)。
+The plain layouts of the stage work right away. To have a real room built, or to use a 3D place of your own, install [Blender](https://www.blender.org/download/) (free, 4.2 or newer); it is found by itself. Having a place built by an AI also needs [an AI that can see pictures](docs/manual/en/ai.md).
 
-## 音乐和配音要另外安装
+## Music and voices are installed separately
 
-| 软件 | 用来做什么 |
+| Program | What for |
 |---|---|
-| [ACE Music](https://github.com/ACE-Music/ACE-Music-V1-Flash) | 写歌、翻唱、局部重做、曲谱 |
-| [VoiceStudio](https://github.com/debpalash/VoiceStudio) | 配音、克隆声音、换声、翻译配音、人声分离、听写 |
+| [ACE Music](https://github.com/ACE-Music/ACE-Music-V1-Flash) | Songs, covers, redoing a part, scores |
+| [VoiceStudio](https://github.com/debpalash/VoiceStudio) | Voice-over, voice cloning, voice changing, translated dubbing, separating voices, transcribing |
 
-tela 支持的模型有限，目前还没有音乐和语音模型。所以 Forgehub 只接入了这两个软件的接口，**不包含软件本身，也不包含它们的模型**。
+tela supports a limited set of models and has none for music or speech yet. Forgehub therefore only connects to these two programs. **It contains neither the programs nor their models.**
 
-要用的话：先按它们各自的说明装好，在它们自己的软件里下载模型，再打开 Forgehub。软件会自动找到它们；找不到就在「设置 → 音频」里指定位置。
+To use them, install each one as its own page describes, get the models inside that program, then open Forgehub. It finds them by itself; if not, set the place under Settings → Sound.
 
-不装也不影响图片和视频。视频自带的声音由 H3 直接生成，不需要这两个软件。
+Pictures and videos work without them. The sound that comes with a video is made by H3 and needs neither.
 
-## 使用手册
+## Manual
 
-[使用手册](docs/manual/README.md)按“想做什么”来分：写镜头、让同一个人出镜、接镜头、换人、画图、写歌、导出，以及出问题了怎么办。
+The [user manual](docs/manual/en/README.md) goes by what you want to do: write a shot, keep a person the same, join shots, swap people, make pictures and songs, export, and what to do when something goes wrong.
 
-## 让 AI 来帮你做
+## Let an AI do it with you
 
-接上一个大模型（通义、Claude、本地模型都行），点右上角「助手」，直接说想做什么：
+Connect a language model (Qwen, Claude, a local one), click “Assistant” at the top right and say what you want:
 
-> 我想做个雨夜重逢的短片
-> 第 3 镜改成黄昏，其他不变
-> 看看刚出的几镜，哪里不好
+> I'd like a short film about meeting again on a rainy night
+> Make shot 3 a sunset, change nothing else
+> Look at the new shots. What is not good?
 
-它会先问清楚、给方案，你点头才动手，做一步给你看一步。更多例子见[怎么用助手](docs/manual/assistant.md)。
+It asks what it needs to know, shows a plan, starts when you agree, and shows you every step. More examples: [How to use the assistant](docs/manual/en/assistant.md).
 
-**也能让 Claude Code、Codex 等 AI 来操作 Forgehub。** 仓库里的 [`skills/tela-forgehub`](skills/tela-forgehub/SKILL.md) 就是写给它们看的说明书：怎么写镜头、怎么让人物不变样、哪些做法试过不行。内置助手已经带着它；外部 AI 的装法见 [Skill 是什么](docs/manual/assistant.md#skill-是什么)。
+**Claude Code, Codex and other AIs can work in Forgehub too.** [`skills/tela-forgehub`](skills/tela-forgehub/SKILL.md) is the manual for them: how to write a shot, how to keep a person the same, what was tried and did not work. The assistant has it built in; for others see [What is the skill?](docs/manual/en/assistant.md#what-is-the-skill)
 
-## 常见问题
+## Questions
 
-**怎么更新？**
-关掉软件，把新版压缩包解压出来的 `Tela Forgehub` 文件夹盖到旧的上面，提示有同名文件时选替换。设置、项目和下载的模型在 `data`、`models`、`tela` 三个文件夹里，不会被动到。更新前最好还是备份一下 `data`。
+**How do I update?**
+Close the program, put the `Tela Forgehub` folder from the new archive over the old one and replace files of the same name. Your settings, projects and downloaded models are in `data`, `models` and `tela` and are not touched. A copy of `data` beforehand is still a good idea.
 
-**怎么卸载、怎么搬到别的电脑？**
-没有安装程序，所有东西都在这一个文件夹里。删掉文件夹就是卸载，整个复制走就是搬家。你自己放在别处的模型和项目不会跟着走。
+**How do I remove it or move it to another computer?**
+There is no installer; everything is in this one folder. Delete it to remove the program, copy it to move. Models and projects you keep elsewhere do not come along.
 
-**提示显存不够或内存不够？**
-先降分辨率、缩短时长，再把模型换成 INT4。「设置」里也可以调低显存上限。
+**Out of video memory or memory?**
+Lower the resolution and the length first, then choose INT4 models. The limit for video memory can also be lowered in the settings.
 
-**模型下载很慢或断了？**
-可以在「设置 → 模型下载」里换下载源，有 ModelScope、hf-mirror 和 Hugging Face。断了再点一次会接着下。
+**Downloads are slow or broke off?**
+Choose another source under Settings → Get models: ModelScope, hf-mirror or Hugging Face. Click again and it goes on where it stopped.
 
-**软件会上传我的东西吗？**
-生成都在本机完成。只有这些时候会联网：下载模型和组件、检查更新，以及你自己填了在线大模型服务并用它写提示词的时候。
+**Does it upload anything of mine?**
+Everything is generated on your computer. It goes online only to download models and components, to look for updates, and to use an online language model for writing prompts if you have set one up yourself.
 
-**AI 写提示词为什么用不了？**
-这部分要你自己接一个大模型服务，本地的或在线的都行。不接也能用软件，提示词自己写。
+**Why can't the AI write prompts?**
+That needs a language model you connect yourself, local or online. The program works without one; you then write the prompts.
 
-更多已知的问题见 [docs/KNOWN_ISSUES.md](docs/KNOWN_ISSUES.md)。
+More in [docs/KNOWN_ISSUES.md](docs/KNOWN_ISSUES.md).
 
-## 反馈问题
+## Reporting a problem
 
-请到 [Issues](https://github.com/MarsSovereign/Tela-Forgehub/issues) 说明显卡型号、软件版本和你做了什么，并附上「设置 → 体检与维护 → 体检」的结果。里面可能有你电脑上的文件夹名，介意的话先删掉再贴。
+Open an [issue](https://github.com/MarsSovereign/Tela-Forgehub/issues) with your graphics card, the program's version and what you did, and add the result of Settings → Check and repair → Check. It may contain folder names from your computer; remove them first if you mind.
 
-## 许可
+## License
 
-**源码公开，非商业免费。** 这里说的“开源”，指源码永远公开、可以自由修改和分享，但不允许商用。个人创作、学习和研究可以免费使用；公司使用、接单或拿去卖，需要先取得商业授权，见 [COMMERCIAL.md](COMMERCIAL.md)。
+**Source available, free for noncommercial use.** “Open source” on this page means that the source stays public for good and may be changed and shared, but not used commercially. Personal work, study and research are free. Use in a company, for paid work or for sale needs a commercial license first: [COMMERCIAL.md](COMMERCIAL.md).
 
-**二次开发也要公开源码。** 只要把修改过的版本分享给别人，就必须同时公开它的完整源码，并沿用同样的许可。只在自己电脑上改着用，不需要公开。
+**Changed versions must be public too.** If you share a changed version with others, you must publish its complete source under the same terms. Changes you keep to yourself need not be published.
 
-完整条款见 [LICENSE](LICENSE)，用到的第三方内容见 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)。
+Full terms are in [LICENSE](LICENSE), third-party material in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
 
-tela 和各个模型有它们自己的许可，使用前请看一下。
+tela and the models have licenses of their own; please read them before use.
 
-想看代码或自己打包，见 [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md)（英文）。想参与开发，先看[维护者知识库](docs/wiki/README.md)：架构、经验、决定和来源都在里面。
+To read the code or build it yourself, see [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md). To take part, start with [AGENTS.md](AGENTS.md); it leads to the maintainers' pages (in Chinese).

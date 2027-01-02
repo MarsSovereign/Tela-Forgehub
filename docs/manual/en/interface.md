@@ -1,6 +1,6 @@
 # Find your way around
 
-![Main window](../../images/main.webp)
+![Main window](../../images/main-en.webp)
 
 | Area | What it is for |
 |---|---|

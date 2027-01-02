@@ -94,3 +94,17 @@ def test_ledger_is_written_from_its_source():
 def test_nothing_of_somebodys_computer():
     for p in [*PAGES, WIKI / "sources.json"]:
         assert not re.search(r"\b[A-Za-z]:[\\/](?!/|Program Files)|[\w.]+@[\w]+\.(com|cn|net)\b", p.read_text(encoding="utf-8")), p.name
+
+
+def test_the_front_page_is_english_and_shows_an_english_window():
+    """GitHub shows README.md first. A page in English has pictures of the program in English, a Chinese one in Chinese."""
+    front, zh = (ROOT / "README.md").read_text(encoding="utf-8"), (ROOT / "README.zh-CN.md").read_text(encoding="utf-8")
+    han = lambda s: len(re.findall(r"[\u4e00-\u9fff]", s))                                              # noqa: E731
+    assert han(front) < 40 < 2000 < han(zh) and "(README.zh-CN.md)" in front and "(README.md)" in zh
+    windows = {"main", "tree", "sheet", "image", "setup", "stage", "manual-export"}
+    for page in [ROOT / "README.md", ROOT / "README.zh-CN.md", *MANUAL.rglob("*.md")]:
+        english = page.name == "README.md" and page.parent == ROOT or page.parent.name == "en"
+        for name in re.findall(r"images/([\w-]+)\.webp", page.read_text(encoding="utf-8")):
+            assert (ROOT / "docs" / "images" / f"{name}.webp").is_file(), name
+            if name.removesuffix("-en") in windows:
+                assert name.endswith("-en") == english, f"{page.name}: {name}"

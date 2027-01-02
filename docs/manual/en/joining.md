@@ -29,7 +29,7 @@ Take 22 frames as a rule. With 5 the model cannot see how somebody moves, and th
 ## Many versions without a mess
 Beside the timeline is the “Storyboard tree”: one card per version, shots from left to right, versions from top to bottom.
 
-![Storyboard tree](../../images/tree.webp)
+![Storyboard tree](../../images/tree-en.webp)
 
 - **Click a card and the whole line changes with it**, prompt and settings included.
 - Solid lines are joined; dashed ones with scissors are cuts.

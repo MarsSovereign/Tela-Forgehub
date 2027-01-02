@@ -25,7 +25,7 @@ Without a picture:
 ## Character sheets
 “Character sheet” draws one person from several sides on one picture, which makes the best reference.
 
-![Character sheet](../../images/sheet.webp)
+![Character sheet](../../images/sheet-en.webp)
 
 1. Add a picture of the person, best the whole body from the front.
 2. Choose the views; “Four views” is the usual set.

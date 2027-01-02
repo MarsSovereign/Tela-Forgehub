@@ -8,7 +8,7 @@ Double-click `Tela Forgehub.exe`. If Windows says "Unknown publisher", choose "M
 ## 2. First steps
 This opens by itself the first time. It has four steps; each can be left out and done later.
 
-![First steps](../../images/setup.webp)
+![First steps](../../images/setup-en.webp)
 
 1. **This computer**: graphics card, driver, memory and disk.
 2. **Runtime**: downloads tela and FFmpeg. If you have tela already, choose yours.

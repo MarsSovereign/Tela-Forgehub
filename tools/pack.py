@@ -49,7 +49,7 @@ def main() -> None:
     need.unlink()
     shutil.copytree(ROOT / "core" / "forgehub_core", core / "forgehub_core", ignore=shutil.ignore_patterns("__pycache__"))
     shutil.copy2(ROOT / "app" / "src-tauri" / "target" / "release" / "tela-forgehub.exe", OUT / "Tela Forgehub.exe")
-    for f in ("LICENSE", "COMMERCIAL.md", "README.md", "README.en.md", "CHANGELOG.md", "THIRD_PARTY_NOTICES.md"):
+    for f in ("LICENSE", "COMMERCIAL.md", "README.md", "README.zh-CN.md", "CHANGELOG.md", "THIRD_PARTY_NOTICES.md"):
         if (ROOT / f).is_file():
             shutil.copy2(ROOT / f, OUT / f)
     shutil.copytree(ROOT / "licenses", OUT / "licenses")
