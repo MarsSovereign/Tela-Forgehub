@@ -17,6 +17,7 @@ from __future__ import annotations
 import copy
 import itertools
 import json
+import math
 import os
 import re
 import secrets
@@ -27,7 +28,7 @@ import zipfile
 from pathlib import Path
 from typing import Any, Callable, Iterator
 
-from . import library as L, lines as LN, routes as R, shared as SH
+from . import library as L, lines as LN, places as PL, routes as R, shared as SH
 from .characters import MAX_REFS, mentioned
 from .engines.continuity import FPS, snap_carry
 from .films.build import FILM0
@@ -209,6 +210,18 @@ class Project:
         if f is None:
             raise ProjectError(f"no such film: {fid}")
         return f
+
+    def floor(self, fid: str) -> dict:
+        f = next((x for x in self.data.get("floors") or [] if x["id"] == fid), None)
+        if f is None:
+            raise ProjectError(f"no such stage: {fid}")
+        return f
+
+    def set3d(self, sid: str) -> dict:
+        s = next((x for x in self.data.get("sets") or [] if x["id"] == sid), None)
+        if s is None or not re.fullmatch(r"s3[0-9a-f]{4,16}", sid):          # it names a folder; a project can come from somebody else
+            raise ProjectError(f"no such set: {sid}")
+        return s
 
     def asset(self, aid: str) -> dict:
         for a in self.data["assets"]:
@@ -436,6 +449,8 @@ class ProjectStore:
             data.update(id=dst.id, name=dst.data["name"], created=time.time())
             for sub in ("takes",) if src.library else ("media", "takes"):
                 shutil.copytree(src.folder / sub, dst.folder / sub, dirs_exist_ok=True)
+            if (src.folder / "sets").is_dir():
+                shutil.copytree(src.folder / "sets", dst.folder / "sets", dirs_exist_ok=True)
             dst.data = data
             self._write(dst)
             return dst
@@ -454,7 +469,11 @@ class ProjectStore:
                     continue
                 (dst.folder / f).parent.mkdir(parents=True, exist_ok=True)
                 shutil.copyfile(src.folder / f, dst.folder / f)
-            data = empty_project(dst.id, dst.data["name"]) | {"library": dst.data["library"]}
+            sets = [copy.deepcopy(s) for s in old.get("sets") or [] if any(c.get("set") == s["id"] for c in kept["characters"])]
+            for s in sets:
+                if (src.folder / "sets" / s["id"]).is_dir():
+                    shutil.copytree(src.folder / "sets" / s["id"], dst.folder / "sets" / s["id"], dirs_exist_ok=True, ignore=shutil.ignore_patterns("*.blend1"))
+            data = empty_project(dst.id, dst.data["name"]) | {"library": dst.data["library"], **({"sets": sets} if sets else {})}
             data |= {"before": recap(old, route), "characters": kept["characters"], "defaults": kept["defaults"], "bins": list(old["bins"]), "assets": copy.deepcopy([a for a in old["assets"] if a["file"] in files])}
             data["scenes"][0]["settings"], data["routes"][0]["settings"] = kept["settings"], kept["route"]
             for a in data["assets"]:
@@ -1375,7 +1394,7 @@ def op_use_boards(p: Project, route: str, shots: list[str] | None = None, on: bo
         if not board or not on or joins.get(sid, {}).get("head"):
             continue
         used = R.params_of(p.data, r, sid)
-        with_refs = any(str(x).strip() for x in used.get("ref_items") or []) or used.get("refmods") or any(c.get("refs") or c.get("refmods") for c in mentioned(str(used.get("prompt") or ""), p.data["characters"]))
+        with_refs = any(str(x).strip() for x in used.get("ref_items") or []) or used.get("refmods") or any(c.get("refs") or c.get("refmods") for c in mentioned(str(used.get("prompt") or ""), PL.people(p.data, used.get("place_views"))))
         if with_refs:
             q["mid_frames"] = [{"file": board, "at": 0}, *(x for x in q.get("mid_frames") or [] if x.get("at"))]
         else:
@@ -1423,7 +1442,7 @@ def op_delete_asset(p: Project, id: str) -> None:
 
 
 # style, voice_say, line: what its pictures and voice are made from; voice_id: the voice in VoiceStudio; looks: view -> picture
-CHARACTER = ("kind", "desc", "head", "refs", "voice", "refmods", "shelf", "style", "voice_say", "line", "voice_id", "idea", "main", "bring")
+CHARACTER = ("kind", "desc", "head", "refs", "voice", "refmods", "shelf", "style", "voice_say", "line", "voice_id", "idea", "main", "bring", "grade", "set", "layout")
 
 
 def op_add_character(p: Project, name: str, **fields) -> str:
@@ -1451,12 +1470,19 @@ def op_update_character(p: Project, id: str, **fields) -> None:
             for s in p.data["shots"].values():
                 if isinstance(s["params"].get("prompt"), str):
                     s["params"]["prompt"] = rename(s["params"]["prompt"], p.data["characters"], c, old)
+                floor = s["params"].get("_floor")
+                if isinstance(floor, dict) and isinstance(floor.get("words"), str):          # what the 3D stage wrote is found again by its words
+                    floor["words"] = rename(floor["words"], p.data["characters"], c, old)
             swap = {(x, was[r, x]): now for (r, x), now in sigs().items() if was[r, x] != now}
             for sid, s in p.data["shots"].items():               # and versions made with the old name are still up to date
                 for t in s["takes"]:
                     t["sig"] = swap.get((sid, t.get("sig")), t.get("sig", ""))
     if fields.get("kind", "") not in ("", "place", "prop"):
         raise ProjectError(f"no such kind: {fields['kind']}")
+    if fields.get("grade", "") not in PL.GRADES:
+        raise ProjectError(f"no such grade: {fields['grade']}")
+    if fields.get("set"):
+        p.set3d(fields["set"])
     for k in CHARACTER:
         if k in fields:
             c[k] = fields[k][:MAX_REFS] if k == "refs" else fields[k]
@@ -1464,6 +1490,20 @@ def op_update_character(p: Project, id: str, **fields) -> None:
         c["looks"] = {k: f for k, f in c["looks"].items() if f in c["refs"]}
     if "main" in c:
         c["main"] = [f for f in c["refs"] if f in (c["main"] or [])]
+
+
+def op_take_place(p: Project, set: dict, id: str = "", **fields) -> str:
+    """A place from the shelf with its 3D set, in one step. id: the place it brings up to date."""
+    p.data.setdefault("sets", []).append({**copy.deepcopy(SET0), "created": time.time(), **set})
+    if not id:
+        return op_add_character(p, **fields, set=set["id"])
+    was = next(c.get("set") for c in p.data["characters"] if c["id"] == id)
+    op_update_character(p, id, **fields, set=set["id"])
+    for f in p.data.get("floors") or []:
+        if was and f.get("set") == was:
+            f["set"] = set["id"]
+    p.data["sets"] = [s for s in p.data["sets"] if s["id"] != was]
+    return id
 
 
 def op_attach_look(p: Project, id: str, view: str, file: str, voice_id: str = "") -> None:
@@ -1496,6 +1536,13 @@ def op_attach_refmod(p: Project, id: str, file: str, refs: list[str]) -> None:
 
 
 def op_delete_character(p: Project, id: str) -> None:
+    """A place takes its 3D set along, unless a stage still plays in it."""
+    gone = next((x.get("set") for x in p.data["characters"] if x["id"] == id), "")
+    for f in p.data.get("floors") or []:
+        if f.get("place") == id:
+            f["place"] = ""
+    if gone and not any(f.get("set") == gone for f in p.data.get("floors") or []):
+        p.data["sets"] = [s for s in p.data.get("sets") or [] if s["id"] != gone]
     p.data["characters"] = [x for x in p.data["characters"] if x["id"] != id]
     for q in [*(s["params"] for s in p.data["shots"].values()), *(c.get("params") or {} for r in p.data["routes"] for c in r["overrides"].values())]:
         for m in (q.get("material") or {}).values():
@@ -1644,7 +1691,147 @@ def op_film_shots(p: Project, id: str, direction: dict, params: dict[str, dict])
         p.shot(sid)["params"].update(x)
 
 
+# ---- 3D stages ("floor" in the code; "stage" is the picture of a page there) --------------------
+# What is in one and how it moves is described in app/src/create/floor.ts; here it is only kept.
+FLOOR0: dict[str, Any] = {"name": "", "grade": "grey", "seconds": 5, "size": "864x480", "items": [], "actors": [], "cams": [], "set": "", "place": "", "shot": "", "plan": {}, "light": {}}
+
+
+def op_add_floor(p: Project, **fields) -> str:
+    floors = p.data.setdefault("floors", [])
+    f = {**copy.deepcopy(FLOOR0), "id": new_id("g"), "created": time.time()}
+    floors.append(f)
+    op_update_floor(p, f["id"], **fields)
+    f["name"] = f["name"] or f"片场 {len(floors)}"
+    return f["id"]
+
+
+def op_update_floor(p: Project, id: str, **fields) -> None:
+    f = p.floor(id)
+    for k, v in fields.items():
+        if k not in FLOOR0 or type(v) is not type(FLOOR0[k]) and not (k == "seconds" and isinstance(v, float)):
+            raise ProjectError(f"unknown field: {k}")
+        f[k] = v
+
+
+def op_delete_floor(p: Project, id: str) -> None:
+    """The videos made of it, and the shots they were given to, stay."""
+    p.data["floors"].remove(p.floor(id))
+
+
+# ---- finely made places, see api_sets.py ----------------------------------------------------------
+SET0: dict[str, Any] = {"name": "", "picture": "", "said": [], "spec": {}, "built": "", "views": [], "plan": "", "glb": "", "blend": "", "things": {}, "notes": [], "box": [], "source": "", "names": {}, "cams": [], "plain": [], "look": ""}
+NEW_PLACE = "场景"                                          # and a number: a place nobody has named yet
+
+
+def _housed(p: Project, id: str, place: str = "") -> None:
+    """Every set belongs to a place that prompts can name; without one it gets its own."""
+    s, cast = p.set3d(id), p.data["characters"]
+    if any(c.get("set") == id for c in cast):
+        return
+    c = next((c for c in cast if c["id"] == place), None)
+    if c is None:
+        base, n = re.sub(r"[\s@＠<>|]+", "", s["name"])[:30] or NEW_PLACE, 1
+        name = base if s["name"].strip() else f"{base}1"
+        while any(x["name"] == name for x in cast):
+            n += 1
+            name = f"{base}{n}"
+        new = op_add_character(p, name, kind="place")
+        c = next(x for x in cast if x["id"] == new)
+    elif c.get("kind") != "place":
+        raise ProjectError(f"not a place: {c['name']}")
+    old, c["set"], c["grade"] = c.get("set"), id, "fine"
+    if old and not any(f.get("set") == old for f in p.data.get("floors") or []):          # one that was given up half way
+        p.data["sets"] = [x for x in p.data["sets"] if x["id"] != old]
+
+
+def op_add_set(p: Project, place: str = "", **fields) -> str:
+    """place: the character it is the 3D form of; without one a new place is made for it."""
+    sets = p.data.setdefault("sets", [])
+    s = {**copy.deepcopy(SET0), "id": new_id("s3"), "created": time.time()}
+    sets.append(s)
+    op_update_set(p, s["id"], **fields)
+    _housed(p, s["id"], place)
+    return s["id"]
+
+
+def op_update_set(p: Project, id: str, **fields) -> None:
+    s = p.set3d(id)
+    for k, v in fields.items():
+        if k not in SET0 or type(v) is not type(SET0[k]):
+            raise ProjectError(f"unknown field: {k}")
+        s[k] = v
+
+
+def op_store_set(p: Project, set: dict, place: str = "", **fields) -> None:
+    """A finished build. The set may have been undone while it was being built: then it is there again."""
+    if not any(s["id"] == set["id"] for s in p.data.get("sets") or []):
+        p.data.setdefault("sets", []).append({**copy.deepcopy(SET0), **copy.deepcopy(set)})
+    op_update_set(p, set["id"], **fields)
+    _housed(p, set["id"], place)
+    c = next(c for c in p.data["characters"] if c.get("set") == set["id"])
+    c["desc"] = c.get("desc") or " ".join((fields.get("said") or [])[:1])
+    name = re.sub(r"[\s@＠<>|]+", "", str(fields.get("name") or ""))[:30]
+    if name and re.fullmatch(NEW_PLACE + r"\d+", c["name"]) and not any(x["name"] == name for x in p.data["characters"]):
+        op_update_character(p, c["id"], name=name)
+
+
+def _whole(s: dict) -> dict:
+    """With everything a set can have: it may come from a project of before."""
+    for k, v in SET0.items():
+        s.setdefault(k, copy.deepcopy(v))
+    return s
+
+
+def op_add_set_cam(p: Project, id: str, pos: list, aim: list, lens: float = 28, tall: bool = False, name: str = "") -> str:
+    """Somewhere the user stood with the camera: a view of the set like the others, and it stays one when the set is changed. Its key."""
+    s = _whole(p.set3d(id))
+    nums = [float(v) for v in [*pos, *aim, lens]]
+    if len(nums) != 7 or not all(math.isfinite(v) and abs(v) < 500 for v in nums) or sum((a - b) ** 2 for a, b in zip(nums[:3], nums[3:6])) < 1e-6:
+        raise ProjectError("a camera needs a place to stand and something to look at")
+    n = 1 + max([int(c["name"].split()[1]) for c in s["cams"]] or [0])
+    s["cams"].append({"name": f"photo {n}", "pos": [round(v, 3) for v in nums[:3]], "aim": [round(v, 3) for v in nums[3:6]], "lens": round(min(120, max(10, nums[6])), 1), **({"tall": True} if tall else {})})
+    if name.strip():
+        s["names"] = {**s["names"], f"photo {n}": name.strip()[:40]}
+    return f"photo {n}"
+
+
+def op_drop_set_cam(p: Project, id: str, name: str) -> None:
+    s = _whole(p.set3d(id))
+    if not any(c["name"] == name for c in s["cams"]):
+        raise ProjectError(f"no such view: {name}")
+    s["cams"] = [c for c in s["cams"] if c["name"] != name]
+    s["views"] = [v for v in s["views"] if v["name"] != name]
+    s["names"] = {k: v for k, v in s["names"].items() if k != name}
+
+
+def op_set_photos(p: Project, id: str, built: str, files: dict, real: bool = False) -> None:
+    """Pictures that were taken of a build: of the cameras that were added, or real: made to look like photographs. Of an older build nothing is said."""
+    s = _whole(p.set3d(id))
+    if s["built"] != built:
+        return
+    if real:
+        s["views"] = [{**v, "real": files[v["name"]]} if v["name"] in files else v for v in s["views"]]
+        s["plain"] = [n for n in s["plain"] if n not in files]
+        return
+    have = {v["name"]: v for v in s["views"]}
+    s["views"] = [*(v for v in s["views"] if v["name"] not in files), *({**have.get(c["name"], {}), **c, "file": files[c["name"]]} for c in s["cams"] if c["name"] in files)]
+
+
+def op_delete_set(p: Project, id: str) -> None:
+    """Its files stay with the project, so that undo brings it back whole; stages that use it become plain ones."""
+    p.data["sets"].remove(p.set3d(id))
+    for c in p.data["characters"]:
+        if c.get("set") == id:
+            c["set"], c["grade"] = "", ""
+    for f in p.data.get("floors") or []:
+        if f.get("set") == id:
+            f["set"] = ""
+            f["grade"] = "grey"
+
+
 OPS: dict[str, Callable[..., Any]] = {
+    "take_place": op_take_place, "add_set": op_add_set, "update_set": op_update_set, "store_set": op_store_set, "delete_set": op_delete_set, "add_set_cam": op_add_set_cam, "drop_set_cam": op_drop_set_cam, "set_photos": op_set_photos,
+    "add_floor": op_add_floor, "update_floor": op_update_floor, "delete_floor": op_delete_floor,
     "add_film": op_add_film, "update_film": op_update_film, "delete_film": op_delete_film, "build_film": op_build_film, "film_shots": op_film_shots,
     "rename": op_rename,
     "add_scene": op_add_scene, "update_scene": op_update_scene, "delete_scene": op_delete_scene,

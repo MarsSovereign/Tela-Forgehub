@@ -25,7 +25,7 @@ SECTIONS: list[tuple[str, bool, tuple[str, ...]]] = [
     ("main", True, ("dit_singularity_int8", "dit_ref2va_int8", "dit_fl2va_int8", "dit_fasth3_omni_int8", "dit_ref2va_int4", "dit_fl2va_int4", "dit_ref2va_nvfp4", "dit_fl2va_nvfp4")),
     ("fast", False, ("lora_pika_ref2va_6step", "lora_anyflow2_ref2va_4step", "lora_lightx2v_fl2va_8step", "lora_pika_fl2va_6step", "lora_anyflow2_t2va_4step", "adapter_pih3_4step_dwd", "lora_codecopsd")),
     ("image", False, ("dit_image_int4", "dit_image_nvfp4", "image_vae_2d", "lora_ideogram_outpaint")),
-    ("swap", False, ("lora_motion_transfer", "lora_image_swap_color")),
+    ("swap", False, ("lora_character_swap", "lora_motion_transfer", "lora_image_swap_color")),
     ("viggle", False, ("dit_viggle_remake_swap_int4", "dit_viggle_remake_swap_nvfp4", "dit_viggle_remake_swap_int8", "dit_viggle_remake_edit_int4", "dit_viggle_remake_edit_nvfp4", "dit_viggle_remake_edit_int8", "lora_reframe_video")),
     ("face", False, ("lora_face_motion_384p", "lora_face_motion_512p")),
     ("control", False, ("controlnet_union_v2_int8",)),

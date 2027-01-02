@@ -13,6 +13,7 @@ from typing import Callable
 from . import characters as C
 from . import lines as LN
 from . import material as M
+from . import places as PL
 from . import routes as R
 from .engines import tela
 from .engines.compile_image import is_ideogram, plan_image
@@ -91,9 +92,16 @@ class Renderer:
         going = {(j.meta.get("character") or {}).get("id") for j in list(self.queue.jobs.values()) if j.status in ("queued", "running") and j.meta.get("project") == pr.id}
         return [c["id"] for c in C.mentioned(prompt, pr.data["characters"]) if c["id"] in going]
 
-    def pictured(self, pr: Project, prompt: str) -> bool:
+    def pictured(self, pr: Project, prompt: str, views: dict | None = None) -> bool:
         """Does the prompt name a character that has pictures, or will have them by the time the shot is rendered?"""
-        return any(c.get("refs") or c.get("refmods") for c in C.mentioned(prompt, pr.data["characters"])) or bool(self.in_the_making(pr, prompt))
+        return any(c.get("refs") or c.get("refmods") for c in C.mentioned(prompt, PL.people(pr.data, views))) or bool(self.in_the_making(pr, prompt))
+
+    def sides(self, pr: Project, p: dict, prompt: str) -> dict[str, list[str]]:
+        """{set: the sides of it this shot is given and that have no large picture yet}; those are taken before its turn comes."""
+        mode = p.get("video_submode")
+        if mode == "dub" or mode == "fl2va" and p.get("first_frame") or any(not float(m.get("at") or 0) and m.get("file") for m in p.get("mid_frames") or []):      # see cast
+            return {}
+        return PL.to_take(pr.data, pr.folder, p.get("place_views"), [c["id"] for c in C.mentioned(prompt, pr.data["characters"])])
 
     def cast(self, pr: Project, joined: bool = False, who: dict | None = None, tail: bool = False) -> Callable:
         """Puts the characters a shot's prompt names in place: their looks into the text, their pictures and voices to the references.
@@ -102,7 +110,7 @@ class Renderer:
         full = self.absolute(pr)
 
         def run(p):
-            people = [C.brought(c) for c in pr.data["characters"]]    # as they are when the job starts
+            people = [C.brought(c) for c in PL.people(pr.data, p.place_views)]    # as they are when the job starts
             dub = p.video_submode == "dub"                                   # its picture is there already: only voices count
             held = joined or p.video_submode == "extend"
             quiet = held or p.audio_mode in ("custom_file", "none")
@@ -117,12 +125,14 @@ class Renderer:
             people = [{**c, "voice": ""} if c["id"] in theirs else c for c in people]          # a recording given to someone for this shot stands in for their own
             if quiet:
                 people = [{**c, "voice": ""} for c in people]
+            if p.control_media or any(kind_of_ref(x) == "video" for x in own):       # the camera is where the guide has it
+                people = [{**c, "seen": False} for c in people]
             if dub:
                 people = [{**c, "refs": [], "refmods": []} for c in people]
             opens = "" if dub or held else next((str(m["file"]) for m in p.mid_frames if not float(m.get("at") or 0)), "")
             if opens or p.video_submode == "fl2va" and p.first_frame:    # the picture it opens on shows the place already; more views of it pull the shot away
                 people = [{**c, "refs": []} if c.get("kind") == "place" else c for c in people]
-            text, refs, mods = C.put_in(said, own, people, kind=kind_of_ref, absolute=full, room=8 if opens else 9, sounds=sum(kind_of_ref(x) == "video" and heard(parse_ref(x)["path"]) for x in sent))
+            text, refs, mods = C.put_in(said, own, people, kind=kind_of_ref, absolute=lambda f: PL.large(full(f)), room=8 if opens else 9, sounds=sum(kind_of_ref(x) == "video" and heard(parse_ref(x)["path"]) for x in sent))
             if opens and text != said:                          # next to references a pin alone holds for a frame or two, then the picture jumps
                 refs = [*refs, opens]
                 n = sum(kind_of_ref(x) == "image" for x in refs)
@@ -157,9 +167,9 @@ class Renderer:
 
         def run(p):
             style = "ideogram" if is_ideogram(p.checkpoint) else "h3"           # that one takes no RefMods: it gets the pictures whatever was chosen
-            people = pr.data["characters"] if views else [C.brought({**c, "bring": "refs"} if style == "ideogram" else c) for c in pr.data["characters"]]
+            people = pr.data["characters"] if views else [C.brought({**c, "bring": "refs"} if style == "ideogram" else c) for c in PL.people(pr.data, p.place_views)]
             silent = [{**c, "voice": "", "refs": c.get("refs") or [] if views or style != "ideogram" else C.one_view(c)} for c in people]
-            text, refs, mods = C.put_in(p.prompt, p.ref_images, silent, kind=kind_of_ref, absolute=full, style=style, sheets=views)
+            text, refs, mods = C.put_in(p.prompt, p.ref_images, silent, kind=kind_of_ref, absolute=lambda f: PL.large(full(f)), style=style, sheets=views)
             return p.model_copy(update={"prompt": text, "ref_images": refs, "refmods": [*p.refmods, *mods]})
         return run
 
@@ -207,6 +217,16 @@ class Renderer:
                 merged["latent_upscaler"] = "off"
             merged["size"] = size
             body = {**body, "plain": True, "parent": half["id"]}
+        kept = body.get("kept") or (body.get("parts_done") or {}).pop(sid, None)        # of a clip made in parts; the second: finished when the program was closed
+        upto, strict = body.get("upto"), False
+        if was := body.get("redo_parts") or body.get("parts"):                           # some of a version's parts anew, or on from a version that has only the first ones
+            segs = pr.take(sid, str(was["take"])).get("segs") or []
+            if not kept:
+                strict = True
+                kept = [None if i in (was.get("parts") or ()) else {**x, **{k: str(pr.abs(x[k])) for k in ("file", "raw") if x.get(k)}} for i, x in enumerate(segs)]
+            upto = len(segs) if body.get("redo_parts") else None if was.get("rest") else len(segs) + 1
+        elif "upto" not in body and merged.get("seg_review") and later is None:          # shot after shot goes through: nobody is there to look
+            upto = 1
         tied: list[dict] = []
         picture = merged.get("kind") == "image"
         if not picture:
@@ -264,25 +284,26 @@ class Renderer:
             meta.pop("snap", None)
             meta |= self.inherit(pr, sid, pr.take(sid, body["parent"]), meta["route"])
         tail = {"kind": "tela", "title": f"{shot['name']} · {'成片' if body.get('stage') == 'final' else '草稿'}", "env": self.env(), "output": out, "meta": meta,
-                "remake": lambda: self.shot_job(pid, sid, {**body, "overrides": merged, "sig": meta["sig"], "again": {k: meta[k] for k in ("snap", "live", "after") if k in meta}, "confirmed": True, "redo_parts": None, "kept": [x and dict(x) for x in tail["done"]]})}
+                "remake": lambda: self.shot_job(pid, sid, {**body, "overrides": merged, "sig": meta["sig"], "again": {k: meta[k] for k in ("snap", "live", "after") if k in meta}, "confirmed": True, "redo_parts": None, "parts": None, "parts_done": None, "upto": upto, "kept": [x and dict(x) for x in tail["done"]]})}
         if not out.endswith(".mp4"):                         # a sound alone is no version of the shot: it goes to the project's files
             meta = {"project": pid, "asset": {"parent": "", "bin": "", "label": "dub"}}
             tail["meta"], tail["title"] = meta, f"{shot['name']} · 配音"
 
         tail["done"] = []
-        kept = body.get("kept")
-        if again := body.get("redo_parts"):                  # a version made in parts: some of them anew, the others as they are
-            kept = [None if i in again["parts"] else {**x, **{k: str(pr.abs(x[k])) for k in ("file", "raw") if x.get(k)}} for i, x in enumerate(pr.take(sid, str(again["take"])).get("segs") or [])]
 
         def plan(**kw) -> dict:
-            steps = plan_shot(merged, kept=kept, first_pass=self.data_dir / "first_pass" / f"{pid}_{sid}", **common, ffmpeg=self.ffmpeg(), tmp_dir=self.tmp, out=out, cast=cast, go=go, **kw)
+            steps = plan_shot(merged, kept=kept, upto=upto, first_pass=self.data_dir / "first_pass" / f"{pid}_{sid}", **common, ffmpeg=self.ffmpeg(), tmp_dir=self.tmp, out=out, cast=cast, go=go, **kw)
             if merged.get("_asked") and "params" in steps:
                 steps["params"]["seconds"] = merged["_asked"]
+            if strict and sum(map(bool, steps.get("done") or [])) < sum(map(bool, kept)):
+                raise CannotRender("parts_changed")          # else all of it would be made anew without a word
             if "done" in steps:                              # the same list: it fills while the job runs
                 tail["done"] = steps["done"]
             if half := steps.pop("half", None):
                 meta["half"] = {**half, "file": pr.rel(Path(half["file"]))}
             return steps
+        if not picture and (sides := self.sides(pr, merged, named)):
+            meta["sides_of"] = sides                         # where the files are is settled when its turn comes: see api_sets.first
         if picture:
             tail["output"], steps = self.image(merged, pid, sid)
             job = Job(**tail, **steps)
@@ -293,7 +314,7 @@ class Renderer:
                 meta["needs"].append(route["ids"][0])
             p = check_shot(merged, **common, confirmed=bool(body.get("confirmed")), joined=True, cast=cast)
             job = Job(**tail, params=p.model_dump(), command=[], build=lambda: plan(confirmed=True, hold=lambda q, n: self._join(pr, route["id"], sid, q, n, out, meta, tied, asked_at)))
-        elif waits := self.in_the_making(pr, named):
+        elif (waits := self.in_the_making(pr, named)) or "sides_of" in meta:
             meta["cast"] = waits
             p = check_shot(merged, **common, confirmed=bool(body.get("confirmed")), cast=cast)
             job = Job(**tail, params=p.model_dump(), command=[], build=lambda: plan(confirmed=True))
@@ -308,7 +329,7 @@ class Renderer:
     def settled(self, pr: Project, shot: dict, p: dict, named: str) -> dict:
         """How it is rendered. When characters were drawn after the still became the first frame, that is pinned instead, so that they count."""
         p = dict(p)
-        if p.get("_mode") in (None, "", "auto", "gen") and not p.get("_opens") and not str(p.get("extend_clip") or "").strip() and p.get("first_frame") and p["first_frame"] == shot.get("board") and not p.get("last_frame") and self.pictured(pr, named):
+        if p.get("_mode") in (None, "", "auto", "gen") and not p.get("_opens") and not str(p.get("extend_clip") or "").strip() and p.get("first_frame") and p["first_frame"] == shot.get("board") and not p.get("last_frame") and self.pictured(pr, named, p.get("place_views")):
             p["mid_frames"] = [{"file": p.pop("first_frame"), "at": 0}, *(p.get("mid_frames") or [])]
             p.pop("video_submode", None)
         return {**p, "video_submode": R.mode_of(p)}
@@ -328,7 +349,7 @@ class Renderer:
         takes, now = pr.shot(x["shot"])["takes"], R.take_of(pr.data, route, x["shot"])
         if x["take"]:
             return now if now and LN.matches(now, x["take"]) else next((t for t in reversed(takes) if LN.matches(t, x["take"])), None)
-        return next((t for t in reversed(takes) if t["created"] >= since), None) or now
+        return next((t for t in reversed(takes) if t["created"] >= since and not t.get("segs_of")), None) or (None if (now or {}).get("segs_of") else now)
 
     def _join(self, pr: Project, rid: str, sid: str, p, new: int, out: str, meta: dict, tied: list[dict], since: float) -> Hold:
         """Built when the job starts, as a neighbour may have been made just before it."""
@@ -389,7 +410,7 @@ class Renderer:
             over |= self.extra_lora(pr, route, sid)
         merged = {**base, **over}
         seeds = batch_seeds(merged)
-        if len(seeds) == 1 or body.get("go"):
+        if len(seeds) == 1 or body.get("go") or body.get("parts"):
             return [self.shot_job(pid, sid, {**body, "overrides": over}, later=later)]
         return [self.shot_job(pid, sid, {**body, "overrides": {**over, "seed": s, "batch_count": 1}}, later=later) for s in seeds]
 

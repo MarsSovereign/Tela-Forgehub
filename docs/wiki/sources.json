@@ -6,7 +6,7 @@
    "repo": "sfumato-ai/tela",
    "kind": "engine",
    "license": "BUSL-1.1",
-   "used": "0.6.3",
+   "used": "0.6.4",
    "what": "出图、出视频、超分的引擎",
    "where": "engines/",
    "follow": "每个新版都看：新参数、被取消的限制、修好的 issue；多显卡看 #146",
@@ -66,6 +66,39 @@
    "where": "engines/continuity.py、engines/seams.py、engines/image_ops.py 等",
    "follow": "只做修错和跟进 tela；两边都有的错要一起改",
    "seen": {"commit": "8909556241", "date": "2026-12-30", "release": "webui-2026.12.30"}
+  },
+  {
+   "id": "blender",
+   "repo": "blender/blender",
+   "kind": "program",
+   "license": "GPL-3.0",
+   "used": "5.3（4.2 或更新）",
+   "what": "在后台搭精细场景、拍场景照和走位视频",
+   "where": "set3d/blender.py、scripts/blender_set.py",
+   "follow": "新的大版本：跑一遍 tests/test_sets.py 里真用 Blender 的那个测试",
+   "seen": {"commit": "c35d17966f", "date": "2027-01-01"}
+  },
+  {
+   "id": "polyhaven",
+   "repo": "Poly-Haven/Public-API",
+   "kind": "program",
+   "license": "素材 CC0；接口按它的条款用",
+   "used": "2027-01-01 的接口",
+   "what": "精细场景的家具、材质和窗外景色",
+   "where": "set3d/library.py",
+   "follow": "接口地址和条款的变化；条款要求用软件名访问并写明来源",
+   "seen": {"commit": "ff96508111", "date": "2026-12-23"}
+  },
+  {
+   "id": "three",
+   "repo": "mrdoob/three.js",
+   "kind": "code",
+   "license": "MIT",
+   "used": "0.188.0（npm）",
+   "what": "片场的 3D 画面",
+   "where": "create/floorWorld.ts",
+   "follow": "只在需要新功能时升级；升级后重拍一条引导视频和旧的对比",
+   "seen": {"commit": "94f7b6102b", "date": "2027-01-01", "release": "r188"}
   },
   {
    "id": "character-sheet",
@@ -178,13 +211,35 @@
    "seen": {"commit": "a25d7bec61", "date": "2026-12-28"}
   },
   {
+   "id": "reelvolve",
+   "repo": "merrick-lei/reelvolve",
+   "kind": "idea",
+   "license": "Apache-2.0",
+   "used": "2027-01-02 看过",
+   "what": "3D 引导视频怎么给 H3 看才不照抄外观（论文 arXiv 2612.45391）：引导只管机位和动作，长相交给照片。素模和中途撤引导就是从这里试出来的",
+   "where": "",
+   "follow": "Mars 要持续关注：进化后的程序 F★（给 AI 用的做法和工具，也就是那份技能）和评测集 CVRSI-Bench 有没有放出来",
+   "seen": {"commit": "9d90c011f7", "date": "2027-01-01", "release": ""}
+  },
+  {
+   "id": "multiview-to-real",
+   "repo": "gokayfem/multiview-to-real",
+   "kind": "idea",
+   "license": "MIT",
+   "used": "2027-01-02 看过",
+   "what": "几个角度的 3D 图拼成一张，一次改成实景再切开；只借做法，没用代码",
+   "where": "set3d/real.py",
+   "follow": "新做法，尤其是角度更多时怎么保持一致",
+   "seen": {"commit": "17d796e705", "date": "2026-12-30", "release": ""}
+  },
+  {
    "id": "ausboss",
    "repo": "ausboss/ComfyUI-AusBoss",
    "kind": "idea",
    "license": "MIT",
-   "used": "2026-12-25 看过",
-   "what": "Ideogram 扩图、按选区裁切的尺寸规则",
-   "where": "engines/image_ops.py",
+   "used": "2026-12-25、2027-01-02 看过",
+   "what": "Ideogram 扩图、按选区裁切的尺寸规则；打码换人的做法和提示词（Pika Long Character Swap 工作流）",
+   "where": "engines/image_ops.py、engines/motion.py、engines/swap_prompt.py",
    "follow": "扩图 LoRA 的新版",
    "seen": {"commit": "51c6534f05", "date": "2026-12-31", "release": "v2.37.2"}
   },

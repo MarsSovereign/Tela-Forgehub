@@ -22,6 +22,7 @@ Check in this order, and stop at the first real fault:
 | Opening jumps | First frame and prompt disagree about light or place |
 | Dark and soft after many joined shots | Cut there, see `joining` |
 | Small faces are mush | A closer shot, or "Repair a small face" in the menu of the picture |
+| One part of a swapped or edited long clip is bad | "Make parts again..." in the menu of the version; the user ticks the part. Its neighbours hold it at both ends and stay |
 | Only a moment is bad | "Redo a moment…" in the menu of the picture; the user picks the frames |
 
 Change **one** thing at a time, and the prompt before the settings. After two failed tries say what you think the reason is and offer another way, such as a different framing.

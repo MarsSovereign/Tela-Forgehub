@@ -17,7 +17,7 @@ from . import film as F
 from . import routes as R, shared as SH
 from .audio import local
 from .audio.programs import EngineError
-from .captions import Captions, ass, burn_filter, listener, srt, translate
+from .captions import Captions, ass, burn_filter, names_ass, listener, srt, translate
 from .handover import hand_over
 from .checks import Checker
 from .engines.alpha import to_webm
@@ -307,7 +307,7 @@ def add_storyboard_routes(app: FastAPI, renderer: Renderer, queue: JobQueue, pro
 
     @app.post("/api/projects/{pid}/routes/{rid}/film")
     def make_film(pid: str, rid: str, body: dict):
-        """dst ending in .xml: the timeline for an editing program, with the shots in a folder next to it. {first, last, dst, crf, gaps: shots without a version stand in with their still, size, color, rife, captions: {how: "" | srt | burn | both, font, size, color, bottom, names, lang (translated into), both (under the original)}, kit: titles, description and cover next to it}. Without dst: a preview, kept until something in it changes."""
+        """dst ending in .xml: the timeline for an editing program, with the shots in a folder next to it. {first, last, dst, crf, gaps: shots without a version stand in with the film of their 3D stage or their still, names: and say which they are, size, color, rife, captions: {how: "" | srt | burn | both, font, size, color, bottom, names, lang (translated into), both (under the original)}, kit: titles, description and cover next to it}. Without dst: a preview, kept until something in it changes."""
         pr, route = route_of(pid, rid)
         ids = route["ids"]
         wants = route.get("settings") or {}
@@ -347,7 +347,7 @@ def add_storyboard_routes(app: FastAPI, renderer: Renderer, queue: JobQueue, pro
             if lines and into:
                 report(.3, "writing")
                 lines = translate(lines, into, data_dir / "heard", both=bool(style.get("both")))
-            sub = tmp / f"caps_{secrets.token_hex(4)}.ass"
+            sub, tags = tmp / f"caps_{secrets.token_hex(4)}.ass", tmp / f"names_{secrets.token_hex(4)}.ass"
             if project:
                 hand_over(f, out, f"{pr.data['name']} {route['name']}", run=lambda c: queue.run_command(job, c), report=report, ffmpeg=ffmpeg, probe=media)
                 if lines:
@@ -356,13 +356,16 @@ def add_storyboard_routes(app: FastAPI, renderer: Renderer, queue: JobQueue, pro
             if lines and how_caps in ("burn", "both"):
                 tmp.mkdir(parents=True, exist_ok=True)
                 sub.write_text(ass(lines, *f.size, **{k: v for k, v in style.items() if k in ("font", "size", "color", "bottom", "names", "fill") and v}), encoding="utf-8")
+            if body.get("names") and dst and any(c.still for c in f.clips):
+                tmp.mkdir(parents=True, exist_ok=True)
+                tags.write_text(names_ass([(c.name, a, c.frames) for c, a in zip(f.clips, F.starts(f.clips)) if c.still], *f.size, F.FPS), encoding="utf-8")
             part = out.with_name(f"{out.stem}.part{'.mp4' if clear else out.suffix}")
             webm = out.with_name(f"{out.stem}.part.webm")
             lease = queue.lease.hold("film") if rife else contextlib.nullcontext()
             try:
                 with lease:
                     job.meta["notes"] = F.make_film(f, str(part), run=lambda c: queue.run_command(job, c), report=report, ffmpeg=ffmpeg, tmp=tmp,
-                                                    crf=8 if clear else crf, **how, burn=burn_filter(str(sub)) if sub.is_file() else "", probe=media, keep=films / "clips", quick=not dst)
+                                                    crf=8 if clear else crf, **how, burn=",".join(burn_filter(str(x)) for x in (tags, sub) if x.is_file()), probe=media, keep=films / "clips", quick=not dst)
                 if loud:
                     report(.95, "encoding")
                     F.even_out(ffmpeg, str(part), loud, run=lambda c: queue.run_command(job, c))
@@ -382,6 +385,7 @@ def add_storyboard_routes(app: FastAPI, renderer: Renderer, queue: JobQueue, pro
                     job.meta["notes"].append("no_lines")
             finally:
                 sub.unlink(missing_ok=True)
+                tags.unlink(missing_ok=True)
                 part.unlink(missing_ok=True)
                 webm.unlink(missing_ok=True)
             F.trim_kept((films / "clips").glob("*.mov"))

@@ -230,6 +230,17 @@ def ass(lines: list[dict], width: int, height: int, *, font: str = "", size: flo
     return head + "".join(f"Dialogue: 0,{ts(x['start'])},{ts(x['end'])},Said,{x['who'].replace(',', ' ')},0,0,0,,{text(x)}\n" for x in lines)
 
 
+def names_ass(rows: list[tuple[str, int, int]], width: int, height: int, fps: int) -> str:
+    """(name, first frame, frames): what is not rendered yet says in the corner which shot it is, and how long."""
+    px = max(12, round(min(width, height) * .038))
+    ts = lambda n: f"{n // fps // 3600}:{n // fps // 60 % 60:02}:{n // fps % 60:02}.{round(n % fps * 100 / fps):02}"      # noqa: E731
+    clean = lambda s: s.replace("\\", "/").replace("{", "(").replace("}", ")").replace("\n", " ")      # noqa: E731
+    return ("[Script Info]\nScriptType: v4.00+\nWrapStyle: 2\n" f"PlayResX: {width}\nPlayResY: {height}\n\n[V4+ Styles]\nFormat: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, "
+            "Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding\n"
+            f"Style: Shot,Microsoft YaHei,{px},&H00FFFFFF,&H00FFFFFF,&H60000000,&H60000000,0,0,0,0,100,100,0,0,3,{px * .3:.0f},0,7,{px},{px},{px},1\n\n[Events]\nFormat: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text\n"
+            + "".join(f"Dialogue: 0,{ts(a)},{ts(a + n)},Shot,,0,0,0,,{clean(name)}  {n / fps:.1f}s\n" for name, a, n in rows))
+
+
 def burn_filter(path: str) -> str:
     """The file's path as ffmpeg wants it inside a filter: escaped for the filter, then for the graph."""
     p = path.replace("\\", "/").replace(":", "\\:").replace("'", "\\'")

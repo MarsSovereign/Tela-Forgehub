@@ -92,3 +92,6 @@ No shot longer than 4 seconds.
 ```
 
 Under “⚙ → LLM → Uses”, find the assistant and add it with “Choose files”. It follows the file from then on, and changes to it count at once.
+
+## Having a shot staged
+When a shot has people and a place, just say how it goes: "make shot 3 her coming in by the door and sitting down, the camera turning with her; stage it and show me first". It is set up on the [3D stage](stage.md), you are told what each camera shows, and when you agree the walk is filmed for the shot. The program's window has to be open with this project in it.

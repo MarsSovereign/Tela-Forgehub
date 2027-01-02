@@ -12,6 +12,17 @@ Anything that has to look the same in two shots becomes a character: `kind` empt
 
 More pictures make renders slower, not closer. One good picture is the norm.
 
+## A place that is used again and again
+One picture of a place shows one side; what it does not show is made up anew in every shot. For the hero's home and the like offer `build_place`: a real 3D room from a description, the same from every camera. It needs Blender and some minutes, so say so and let the user decide.
+- Describe size, age, what stands where, the time of day. Ask for what the story needs: a desk at the window, a door in sight.
+- Look at the pictures it returns, then change it with `place` and `say`, one wish or several.
+- `place` may also be a place that is only a picture so far: it gets its 3D form and keeps its name.
+- In shots write `@name` as for any place. Its `id` and `sides` are in `get_project`; `settings: {"place_views": {"<character id>": ["corner 2"]}}` fixes the side a shot is seen from, and the framing follows that picture. Without it several sides go along and the model takes the fitting one.
+- Never give several sides to a shot whose camera turns through the room: they melt into each other. That is a case for the stage, see `shots`.
+- People walking in it and camera moves are staged, see `shots`.
+
+A place seen once or twice needs none of this: one picture, or words.
+
 ## Use it
 Write `@name` in the prompt. Description, picture and voice come along.
 - Do not describe its looks again, and do not mix `@name` with "the man".

@@ -37,6 +37,8 @@ import cv2  # noqa: E402
 import numpy as np  # noqa: E402
 import torch  # noqa: E402
 
+import figure  # noqa: E402
+
 DEV = torch.device("cuda" if torch.cuda.is_available() else "cpu")
 
 
@@ -75,13 +77,18 @@ def save_picture(path: str, x: np.ndarray) -> None:
     os.replace(half, path)
 
 
-def save_video(path: str, x: np.ndarray, sound: bool) -> None:
+def save_video(path: str, x: np.ndarray, sound: bool, note: str = "") -> None:
+    """note: a text that stays in the file."""
     n, h, w = x.shape[:3]
-    half = f"{path}.part.mp4"
+    half, said = f"{path}.part.mp4", Path(f"{path}.part.txt")
+    if note:
+        said.write_text(figure.as_metadata(note), encoding="utf-8")
     code = subprocess.run([J["ffmpeg"], "-v", "error", "-y", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{w}x{h}", "-r", str(FPS), "-i", "-",
                            *(["-ss", f"{J['start']:.3f}", "-t", f"{n / FPS:.3f}", "-i", J["src"], "-map", "0:v", "-map", "1:a:0?", "-c:a", "aac"] if sound else []),
+                           *(["-f", "ffmetadata", "-i", str(said), "-map_metadata", "2" if sound else "1"] if note else []),
                            "-vf", "scale=out_color_matrix=bt709:out_range=tv", "-c:v", "libx264", "-crf", "12", "-pix_fmt", "yuv420p", "-colorspace", "bt709", "-color_primaries", "bt709", "-color_trc", "bt709",
                            "-color_range", "tv", "-movflags", "+faststart", half], input=np.ascontiguousarray(x).data).returncode
+    said.unlink(missing_ok=True)
     if code:
         stop("face_save")
     os.replace(half, path)
@@ -434,9 +441,12 @@ def motion() -> None:
     n, still = len(frames), J["mesh"].endswith(".png")
     if n < (1 if still else 5):
         stop("face_short")
-    save = (lambda path, x: save_picture(path, x[0])) if still else (lambda path, x: save_video(path, x, False))
+    note = ""
+    save = (lambda path, x: save_picture(path, x[0])) if still else (lambda path, x: save_video(path, x, False, note))
     kind, pick, masks, kept = J["kind"], J.get("pick"), None, work / "masks.npz"
     grey = kind == "grey"
+    if J.get("role"):
+        role_on_grey()
     if kind != "depth" or J["alone"]:
         if kept.is_file():
             masks = unpacked(kept)
@@ -464,19 +474,25 @@ def motion() -> None:
             del sam
             free()
             packed(kept, masks)
+        if not pick and len(masks) > 1:
+            alone = figure.apart(masks)
+            if len(alone) < len(masks):                        # what was read before with them in it counts people differently
+                masks, work = masks[alone], work / f"of{len(alone)}"
+                work.mkdir(exist_ok=True)
     if J.get("part"):                                       # the others of this stretch are made on their own
         a, b = J["part"]
         frames, masks, work = frames[a:b], masks if masks is None else masks[:, a:b], work / f"p{a}_{b}"
         work.mkdir(exist_ok=True)
         J["start"] += a / FPS
     if grey:
-        mesh = grey_bodies(work, frames, masks)
-        Path(J["mesh"]).with_suffix(".json").write_text(json.dumps({"people": len(masks)}), encoding="utf-8")
+        mesh, joints = grey_bodies(work, frames, masks)
+        note = "" if still else figure.pack(joints, J.get("colors") or [], FPS)          # for the mannequins of the 3D stage
+        Path(J["mesh"]).with_suffix(".json").write_text(json.dumps({"people": len(masks), "figures": [k for k, x in enumerate(joints) if x is not None] if note else []}), encoding="utf-8")
     elif kind == "pose":
         import skeleton
         mesh = skeleton.video(J["pose"], frames, masks, DEV, lambda x: say(.28 + .65 * x, "skeleton"))
     elif kind == "cut":
-        on = masks.any(0)
+        on = heads(work / "heads.npz", frames, masks) if J.get("head_only") else masks.any(0)
         if J["as"] == "mask":
             mesh = np.repeat(np.where(on, np.uint8(255), np.uint8(0))[..., None], 3, axis=3)
         else:
@@ -493,11 +509,53 @@ def motion() -> None:
     save(J["mesh"], mesh)
 
 
+HEAD = "face, hair, headwear"
+
+
+def heads(kept: Path, frames: np.ndarray, masks: np.ndarray) -> np.ndarray:
+    """Face and hair of those who are followed: looked for about once a second and followed in between, for from behind there is no face to find."""
+    import models
+    if kept.is_file():
+        return unpacked(kept)[0]
+    sam, whole, n = models.People(J["sam"]), masks.any(0), len(frames)
+    reach, picks = np.ones((9, 9), np.uint8), []
+    for t in sorted({*range(0, n, FPS), n - 1}):
+        near = cv2.dilate(whole[t].astype(np.uint8), reach).astype(bool)
+        found = [m for _, m in sam.named(frames[t], HEAD) if (m & near).sum() > .6 * m.sum()]
+        if found:
+            picks.append((t, np.any(found, axis=0)))
+        say(.28 + .2 * t / n, "finding")
+    if not picks:
+        stop("motion_nobody")
+    out = sam.track(frames, picks, lambda x: say(.5 + .4 * x, "following"))
+    del sam
+    free()
+    packed(kept, out[None])
+    return out
+
+
+def role_on_grey() -> None:
+    """The new character alone, so nothing behind them gets into the clip: everybody in the picture, for it may be a sheet of several views."""
+    import models
+    x = picture_of(J["role"])
+    k = min(1, 2 * LONG / max(x.shape[:2]))
+    x = cv2.resize(x, None, fx=k, fy=k, interpolation=cv2.INTER_AREA) if k < 1 else x
+    sam = models.People(J["sam"])
+    found = [m for _, m in (sam.named(x, HEAD) if J.get("head_only") else sam.find(x))]
+    del sam
+    free()
+    if found:
+        a = cv2.GaussianBlur(np.any(found, axis=0).astype(np.float32), (3, 3), 0)[..., None]
+        x = np.round(x * a + 128 * (1 - a)).astype(np.uint8)
+    save_picture(J["role_out"], x)                            # nobody found, a drawing perhaps: the picture as it is
+
+
 BACKS = {"green": (0, 177, 64), "black": (0, 0, 0), "white": (255, 255, 255), "grey": (128, 128, 128)}
 PAINT = {"grey": (.62, .60, .58), "red": (.70, .05, .04), "blue": (.04, .14, .75), "green": (.05, .48, .09), "yellow": (.80, .55, .03)}
 
 
-def grey_bodies(work: Path, frames: np.ndarray, masks: np.ndarray) -> np.ndarray:
+def grey_bodies(work: Path, frames: np.ndarray, masks: np.ndarray) -> tuple[np.ndarray, list]:
+    """The picture of them, and where their joints are."""
     import models
     from dataclasses import replace
     from gnm import body as B, mfm_render as R
@@ -609,7 +667,7 @@ def grey_bodies(work: Path, frames: np.ndarray, masks: np.ndarray) -> np.ndarray
         out[t] = a.cpu().numpy()[0]
         if t % 24 == 0:
             say(.9 + .07 * t / n, "drawing")
-    return out
+    return out, figure.people(pose["frames"], there)
 
 
 {"act": act, "people": people, "cut": cut, "motion": motion}[J["do"]]()

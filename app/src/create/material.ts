@@ -56,7 +56,7 @@ function lift(p: Params, c: Card, shared: string[]): Params {
     case "last": return { last_frame: "" };
     case "key": return { mid_frames: (p.mid_frames ?? []).filter((_: unknown, j: number) => j !== c.i) };
     case "extend": return { extend_clip: "", ...(p.aspect === "auto" ? { aspect: p._aspect || "16:9" } : {}) };
-    case "control": return { control_media: "", controlnet: "off" };
+    case "control": return { control_media: "", controlnet: "off", ...(p._floor?.file === p.control_media ? { controlnet_start: 0, controlnet_end: 1 } : {}) };          // the 3D stage had it steer the first half only
     case "face": return { face_motion: {} };
     case "lock": return { audio_mode: "generate", audio_file: "", audio_start: 0, audio_lock_start: null, audio_lock_end: null };
     default: return setRefs(p, items(p).filter((_, j) => j !== c.i), shared);

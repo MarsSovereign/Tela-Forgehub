@@ -8,7 +8,7 @@ from __future__ import annotations
 import json
 from typing import Any
 
-SAMPLERS = {"lcm", "euler", "piflow", "euler_ancestral", "res_2s", "res_multistep", "dpmpp_2m", "dpmpp_2m_sde", "er_sde", "dpmpp_3m_sde"}
+SAMPLERS = {"lcm", "euler", "piflow", "euler_ancestral", "res_2s", "res_multistep", "dpmpp_2m", "dpmpp_2m_sde", "er_sde", "dpmpp_3m_sde", "unipc"}
 SCHEDULERS = {"beta": "beta_comfy"} | {k: k for k in ("simple", "beta57", "normal", "karras", "exponential", "sgm_uniform", "linear_quadratic", "kl_optimal")}
 WIDGETS = {
     "ManualSigmas": ["sigmas"], "KSamplerSelect": ["sampler_name"], "UNETLoader": ["unet_name"], "CLIPLoader": ["clip_name"],

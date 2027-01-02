@@ -269,12 +269,15 @@ class Assistant:
                 got = self.desk.run(x["tool"], {**x["args"], "project": pid})
                 x["jobs"] = got.get("jobs") or [] if isinstance(got, dict) else []
                 x["result"] = json.dumps(got, ensure_ascii=False)
+                if not x["jobs"]:                                            # it is over already
+                    x["state"] = "done"
+                    self._add(pid, role="result", tool=x["tool"], text=x["result"])
             except Exception as e:  # noqa: BLE001
                 x["state"], x["result"] = "failed", str(getattr(e, "detail", "") or e)
         self._save(pid)
         if any(i["role"] == "card" and i["state"] == "waiting" for i in t["items"]):
             return
-        if not yes or x["state"] == "failed":
+        if not yes or x["state"] in ("failed", "done"):
             self.go(pid)
 
     def job_done(self, job: Job, state: Callable[[str], str]) -> None:
@@ -289,7 +292,7 @@ class Assistant:
                     ok = sum(s == "done" for s in states.values())
                     x["state"] = "done" if ok == len(states) else "failed"
                     self._add(pid, role="result", tool=x["tool"], text=f"finished: {ok} of {len(states)} jobs done" + (f"; {job.error}" if job.error else ""))
-                    if ok and x["tool"] in ("render_shots", "make_pictures"):
+                    if ok and x["tool"] in ("render_shots", "make_pictures", "film_stage"):
                         self.go(pid)
                 return
 

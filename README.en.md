@@ -12,7 +12,29 @@
 
 ![Lighting the lamps on a snowy night: all four shots were made in Forgehub](docs/images/demo.gif)
 
-> This is the first public version and a **beta**. Everything in it works, but it has only been used at length on the author's own computer. Please [tell us](https://github.com/MarsSovereign/Tela-Forgehub/issues) what goes wrong.
+> This is a **beta**. Everything in it works, but it has only been used at length on the author's own computer. Please [tell us](https://github.com/MarsSovereign/Tela-Forgehub/issues) what goes wrong.
+
+## v0.2.0-beta: the 3D stage
+
+The biggest change in this version is the **3D stage**. Set up a place, block people and cameras in 3D, and give it to a shot. Where people stand, how they walk and what the camera does follow what you staged.
+
+![The stage: things to add on the left, the place and its people in the middle, the timing below, the camera on the right](docs/images/stage.webp)
+
+On the left what was staged, on the right the shot made from it:
+
+![Left: on the stage; right: the finished shot](docs/images/stage-result.webp)
+
+- Arrange it yourself, or say in a sentence how it goes and let an AI do it.
+- Use plain grey layouts, or have an AI build a real room and walk into it with a camera.
+- How it works: [the page in the manual](docs/manual/en/stage.md).
+
+> **The stage is at an early point, which is why this is a beta.** You may meet all kinds of bugs and rough edges; it will be improved from version to version. Back up your `data` folder before you update, and please [tell me](https://github.com/MarsSovereign/Tela-Forgehub/issues) what goes wrong.
+
+### Why there is no MAGI-2 yet
+
+tela supports MAGI-2, but this version of Forgehub does not. The main reason is that it is not practical on an ordinary home computer yet: the smallest version is about 170 GB, and by the measurements of tela's author a clip of 5 seconds at 512×896 takes 8 minutes on a 24 GB RTX 4090 and 27 minutes on an RTX 3090.
+
+It is not off the table. A branch of its own is planned, I keep following what the community does, and it will come into a regular release when the time is right.
 
 ## A few words first
 
@@ -61,6 +83,7 @@ Forgehub is a desktop program for Windows. Pictures and videos are made on your 
 - **One project from start to finish**: list of shots, timeline, library and characters in one window, and the whole film exported from there.
 - **Video**: from words, pictures, first and last frames, several references, reference videos and sounds. Also continuing a clip, swapping people, changing a video, repainting a part and carrying over facial expressions.
 - **Many versions of a shot without a mess**: the story tree has one card per version and shows which version it was made from. Click a card and the whole line changes with it, prompt and settings included.
+- **A 3D stage**: set up a place, block people and cameras in 3D, or just say how it goes. People and camera follow it, and another angle is still the same place.
 - **Shots that join**: go on from the end of the shot before, or retake a shot with both ends held.
 - **Characters made once**: make a character sheet, then write @name in a prompt to have them in the shot.
 - **Auto film**: give it a song or a narration; it plans shots to the sound and makes the film.
@@ -94,6 +117,10 @@ For a sense of speed: the shots above are 1280×704, 5 seconds, one reference pi
 **Keep the first one small and short**: a low resolution and 2 to 3 seconds. Once that works, go larger.
 
 > **Windows says "Unknown publisher"?** The program has no paid code-signing certificate, so Windows may stop it the first time. Choose "More info", then "Run anyway". If in doubt, check the file against the SHA-256 on the release page first.
+
+## Finely made 3D places need Blender
+
+The plain layouts of the stage work right away. To have a real room built, or to use a 3D place of your own, install [Blender](https://www.blender.org/download/) (free, 4.2 or newer); it is found by itself. Having a place built by an AI also needs [an AI that can see pictures](docs/manual/en/ai.md).
 
 ## Music and voices are installed separately
 

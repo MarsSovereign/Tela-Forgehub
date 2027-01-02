@@ -25,10 +25,12 @@ export function swapPatch(p: Params, a: Asset, clip: string): Params {
 /** The extraction page. Its choices are kept per project; what comes out are files of the project. */
 export function useElements(x: {
   core: Core; pid: string; project: Project | null; jobs: Job[]; models: ModelIndex | null; shown: Asset | null; show: (a: Asset) => void; enter: () => void; clear: () => void; pick: FormApi["pick"]; drop: FormApi["drop"];
-  sound: (path: string, body: Params) => Promise<Job | null>; give: (as: (p: Params) => Params) => void; menuOf: (a: Asset) => MenuItem[]; openMenu: (e: React.MouseEvent, items: MenuItem[], title: string) => void; say: (m: string) => void; fail: (e: unknown) => void;
+  sound: (path: string, body: Params) => Promise<Job | null>; give: (as: (p: Params) => Params) => void; /** to the mannequins of the 3D stage */ stage: (clip: string | string[]) => void; moves: { key: string; asset: Asset; name: string; person: number }[]; menuOf: (a: Asset) => MenuItem[]; openMenu: (e: React.MouseEvent, items: MenuItem[], title: string) => void; say: (m: string) => void; fail: (e: unknown) => void;
 }) {
   const t = useT();
   const { core, project, say, fail } = x;
+  const [forWho, setFor] = useState("");                 // somebody on the 3D stage who waits for a movement
+  useEffect(() => setFor(""), [x.pid]);
   const key = `fh.el.${x.pid}`, P = `/api/projects/${encodeURIComponent(x.pid)}`;
   const [own, setOwn] = useState<{ key: string; p: Params }>({ key: "", p: {} }), [busy, setBusy] = useState(false);
   useEffect(() => { try { setOwn({ key, p: JSON.parse(localStorage.getItem(key) ?? "{}") }); } catch { setOwn({ key, p: {} }); } }, [key]);
@@ -111,6 +113,7 @@ export function useElements(x: {
     if (!e) return [];
     const beside = e.alone ? project?.assets.find((b) => { const f = elementOf(b); return !!f?.beside && f.src === e.src && Math.abs(f.start - e.start) < .01 && Math.abs(f.seconds - e.seconds) < .05; })?.file ?? "" : "";
     return [
+      ...(a.kind === "video" && e.what === "grey" ? ((own) => (own.length ? [...(own.length > 1 ? [{ label: t("el.to.all", { n: own.length }), help: t("el.to.all.h"), on: () => { setFor(""); x.stage(own.map((m) => m.key)); } }] : []), ...own.map((m) => ({ label: own.length > 1 ? `${t("el.to.stage")} \u00b7 ${m.name.split(" \u00b7 ").pop()}` : t("el.to.stage"), help: t("el.to.stage.h"), on: () => { setFor(""); x.stage(m.key); } }))] : [{ label: t("el.to.stage"), help: t("el.to.stage.old"), on: () => say(t("el.to.stage.old")) }]))(x.moves.filter((m) => m.asset.id === a.id)) : []),
       ...(a.kind === "video" && (e.what === "grey" || e.what === "depth") ? [{ label: t(`el.to.${e.what}` as Key), on: () => x.give((q) => swapPatch(q, a, beside)) }] : []),
       ...(["depth", "pose", "edges", "gray"].includes(e.what) ? [{ label: t("el.to.control"), help: t("el.to.control.h"), on: () => x.give((q) => controlPatch(q, a.file, nets)) }] : []),
       ...(e.what === "face" ? [{ label: t("el.to.face"), on: () => x.give((q) => ({ ...toKind(q, "gen"), _mode: "gen", face_motion: { ...FACE_HOW, ...(a.params?.face ?? {}), src: e.src, start: e.start, mesh: a.file, seconds: Number((a.duration ?? e.seconds).toFixed(3)), lora: faceLoras(loraNames(x.models?.lora ?? []))[0] ?? "", strength: 1 } })) }] : []),
@@ -125,9 +128,11 @@ export function useElements(x: {
   return {
     render, busy, made, uses, file,
     send: (f: string) => { set({ file: f, from: 0, to: null, length: 0, cuts: [], cuts_of: "", pick: null, pick_at: undefined, who: "main" }); x.enter(); },
+    /** For the 3D stage: how somebody in a video moves. */
+    forStage: (who: string) => { set({ on: ["grey"], group: "motion", head: false }); setFor(who); x.enter(); },
     /** The source of a result, to look at both. */
     before: (r: Asset | null) => (r && elementOf(r) && r.kind !== "audio" && elementOf(r)!.what !== "frame" && known.has(elementOf(r)!.src) ? { file: elementOf(r)!.src, lead: elementOf(r)!.start, caption: nameOf(elementOf(r)!.src) } : null),
-    form: api && <ElementsForm api={api} jobs={x.jobs} fail={fail} on={on} notes={(p.notes ?? []) as Note[]} onNote={note} />,
+    form: api && <>{forWho && <div className="floor-from"><span className="grow">{t("el.for", { n: forWho })}</span><button type="button" className="ghost tiny" onClick={() => setFor("")}>×</button></div>}<ElementsForm api={api} jobs={x.jobs} fail={fail} on={on} notes={(p.notes ?? []) as Note[]} onNote={note} /></>,
     bar: a ? <div className="subbar desk-tabs"><span className="grow clip1" title={a.name}>{t("el.to")}</span>{direct.map((m, i) => <button key={i} className={i ? "" : "primary"} title={m.help} onClick={() => m.on?.()}>{m.label}</button>)}
       <button onClick={(e) => x.openMenu(e, x.menuOf(a), a.name)}>{t(direct.length ? "el.to.more" : "el.to.any")}</button></div> : null,
   };

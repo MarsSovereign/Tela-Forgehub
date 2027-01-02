@@ -8,7 +8,7 @@ import { Seg, Text, type PageProps } from "./Settings";
 const CLAUDE = "http://claude-code.local";
 const PROGRAM = /^http:\/\/(claude-code|codex|gemini-cli|qwen-code)\.local$/;            // an AI program of this computer: no address, no key
 const ON_THIS_PC = /^https?:\/\/(localhost|127\.0\.0\.1|0\.0\.0\.0|\[::1\])(:|\/|$)/i;
-const GROUPS: [string, string[]][] = [["prompt", ["video", "image", "swap"]], ["see", ["describe"]], ["story", ["split", "cast", "boards", "film", "lyrics", "translate", "publish"]], ["help", ["assistant"]]];
+const GROUPS: [string, string[]][] = [["prompt", ["video", "image", "swap"]], ["see", ["describe"]], ["story", ["split", "cast", "boards", "film", "lyrics", "translate", "publish", "set3d", "stage"]], ["help", ["assistant"]]];
 const SCENE: LlmScene = { on: true, service: "", model: "", mode: "add", skills: [] };
 const nameOf = (s: LlmService) => s.name || s.base.replace(/^https?:\/\/|\/.*$/g, "") || "?";
 const last = (p: string) => p.split(/[\\/]/).filter(Boolean).pop() ?? p;

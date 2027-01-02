@@ -15,7 +15,7 @@ from pydantic import BaseModel, Field
 
 CLAUDE = "http://claude-code.local"
 SCENES = {"video": "写视频提示词", "image": "写图片提示词", "swap": "换人写词", "describe": "看图填写", "split": "剧本拆镜",
-          "cast": "写角色", "boards": "画分镜图", "film": "音乐与故事成片", "lyrics": "写歌词", "translate": "配音和字幕翻译", "publish": "写发布文案", "assistant": "助手"}
+          "cast": "写角色", "boards": "画分镜图", "film": "音乐与故事成片", "lyrics": "写歌词", "translate": "配音和字幕翻译", "publish": "写发布文案", "set3d": "搭 3D 场景", "stage": "片场排戏", "assistant": "助手"}
 TEXT = (".md", ".markdown", ".txt")
 MAIN = "SKILL.md"
 SKIP = {"node_modules", "__pycache__", "venv", "dist", "build"}

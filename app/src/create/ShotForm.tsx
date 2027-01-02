@@ -5,13 +5,15 @@ import { GuideDialog } from "./Dialogs";
 import { spoken, talk, typeInto, withDialogue } from "./prompts";
 import { pickSavePath } from "../lib/files";
 import type { Core, Job, ModelFile, ModelIndex } from "../lib/api";
-import { baseName, DRAG, editOf, EDITS, type Edit, fileKind, isSwap, joinRef, KINDS, kindOf, mainOf, toKind, type Kind, refTagOf, retag, settingsOf, splitRef, type DragItem, type Params, type Project, type RecipeRow } from "./model";
+import { baseName, DRAG, editOf, EDITS, type Edit, fileKind, isSwap, joinRef, KINDS, kindOf, namedIn, toKind, type Kind, refTagOf, retag, settingsOf, splitRef, type Character, type DragItem, type Params, type Project, type RecipeRow } from "./model";
 import { knotsFor } from "./schedules";
 import { cardsOf, saidOf } from "./material";
 import { AUTO_NAMES } from "../i18n/llm";
 import { SwapForm } from "./SwapForm";
 import { Absent, isAbsent } from "./absent";
 import { GenForm } from "./GenForm";
+import { Staged } from "./PlaceViews";
+import { bringsOf, coverOf } from "./places";
 import { useS } from "./webform";
 import { ClipEditor, CutButton } from "./ClipEditor";
 import { Look, useFileMenu } from "./preview";
@@ -36,11 +38,12 @@ export interface FormApi {
   shown?: string;                                                        // the version on screen, taken as the canvas when the shot is to be repainted
   reframe?: { look: () => void; first: () => void; paint: (i: number | null) => void; busy: boolean };      // the rough cut, the finished first moment, and the painted parts
   paintMask: () => void; saveRecipe: () => void; renameRecipe: (name: string) => void; importWorkflow: (() => void) | null; deleteRecipe: (name: string) => void;
+  places?: { stage: (c: Character) => void; edit: (c: Character) => void; staged?: { place: string; /** filmed in the 3D set itself */ fine: boolean } };      // the places the prompt names: to the stage, and their window
   setRecipes?: (rows: RecipeRow[]) => void; say?: (text: string, bad?: boolean) => void;
 }
 /** What only the swap form can do. */
 export interface SwapTools {
-  watch: () => void; polish: () => void; template: () => void; cuts: () => void;
+  wear: () => void; watch: () => void; polish: () => void; template: () => void; cuts: () => void;
   describe: (what: "role" | "target") => void; people: () => void; paint: (frame: number) => void; still: string; put: (what: "role_image" | "guide_video", file: string) => void;      // put: also describes it when that is wanted
   newRefmod: () => void; openModels: () => void;
 }
@@ -51,7 +54,7 @@ export const useForm = () => useContext(FormCtx);
 /** Lets slots work outside the shot form (the scene's shared settings). */
 export const SlotScope = ({ api, children }: { api: Pick<FormApi, "core" | "project" | "pick" | "drop">; children: React.ReactNode }) => <FormCtx.Provider value={api as FormApi}>{children}</FormCtx.Provider>;
 
-export const SAMPLERS = ["lcm", "euler", "piflow", "euler_ancestral", "res_2s", "res_multistep", "dpmpp_2m", "dpmpp_2m_sde", "er_sde", "dpmpp_3m_sde"];
+export const SAMPLERS = ["lcm", "euler", "piflow", "euler_ancestral", "res_2s", "res_multistep", "dpmpp_2m", "dpmpp_2m_sde", "er_sde", "dpmpp_3m_sde", "unipc"];
 export const TIERS = ["0.1", "0.38", "0.4", "0.5", "0.57", "0.7", "0.98", "1.5", "2.0"];
 const ASPECTS = ["16:9", "21:9", "9:16", "4:3", "3:4", "1:1", "custom"];
 
@@ -130,8 +133,8 @@ function loose(api: FormApi, text: string): string[] {
   const { p, project } = api;
   if (api.still || ![...GEN, "inpaint"].includes(api.mode)) return [];
   const kinds = [...api.shared, ...((p.ref_items ?? []) as string[]).filter(Boolean)].map((x) => fileKind(splitRef(x).file)), n = (k: string) => kinds.filter((x) => x === k).length;
-  const cast = (project.characters ?? []).filter((c) => text.includes(`@${c.name}`)), has = (k: string) => (String(p[k] ?? "").trim() ? 1 : 0);
-  const room: Record<string, number> = { Picture: n("image") + has("ref_image") + has("first_frame") + has("last_frame") + (p.mid_frames ?? []).length + cast.reduce((a, c) => a + mainOf(c).length, 0),
+  const cast = namedIn(text, project.characters), has = (k: string) => (String(p[k] ?? "").trim() ? 1 : 0);
+  const room: Record<string, number> = { Picture: n("image") + has("ref_image") + has("first_frame") + has("last_frame") + (p.mid_frames ?? []).length + cast.reduce((a, c) => a + bringsOf(project, c, p), 0),
     Video: n("video") + (p.face_motion?.mesh ? 1 : 0) + has("canvas_path"), Audio: n("audio") + n("video") + has("audio_file") + has("canvas_path") + cast.filter((c) => c.voice).length };
   const names = new Set([...Object.values((p.material ?? {}) as Record<string, { name?: string }>), ...(project.characters ?? [])].map((x) => `@${x.name}`));       // a name the program gave to a file that is gone since
   return [...new Set([...[...text.matchAll(/<(Picture|Video|Audio) (\d+)>/g)].filter((m) => Number(m[2]) > room[m[1]]), ...[...text.matchAll(new RegExp(`@(?:${AUTO_NAMES})\\d+`, "g"))].filter((m) => !names.has(m[0]))].map((m) => m[0]))];
@@ -147,7 +150,7 @@ export function PromptBox({ area, label, placeholder, long }: { area: number; la
   const text = String(p.prompt ?? "");
   const typed = at ? text.slice(at.from + 1, at.to).toLowerCase() : "";
   const hits = at ? [...tagged(api).filter((x) => `${x.tag} ${baseName(splitRef(x.file).file)}`.toLowerCase().includes(typed)).map((x) => ({ key: x.tag, text: x.tag, label: x.tag, file: splitRef(x.file).file, desc: `${x.shared ? `${t("f.shared")} · ` : ""}${baseName(splitRef(x.file).file)}` })),
-    ...(project.characters ?? []).filter((c) => c.name.toLowerCase().includes(typed)).map((c) => ({ key: c.id, text: `@${c.name}`, label: `@${c.name}`, file: c.refs[0] ?? "", desc: c.desc }))] : [];
+    ...(project.characters ?? []).filter((c) => c.name.toLowerCase().includes(typed)).map((c) => ({ key: c.id, text: `@${c.name}`, label: `@${c.name}`, file: coverOf(project, c), desc: c.desc }))] : [];
   const lost = loose(api, text);
   const see = (el: HTMLTextAreaElement) => {
     const to = el.selectionStart, m = /[@＠]([^@＠\s，。,.;；：:、]*)$/.exec(el.value.slice(0, to));
@@ -440,7 +443,7 @@ export function AiRow({ still, parts }: { still?: boolean; parts?: boolean }) {
   const [guide, setGuide] = useState(false);
   const tools = (inside: boolean) => <span className="ai-row sw-tools">
     <button type="button" className="ghost tiny" onClick={() => setGuide(true)}>{s("guide")}</button>
-    {!still && !(parts && !inside) && <SayButton />}
+    {!still && !(parts && !inside) && (inside ? <SayButton /> : <Staged bare><SayButton /></Staged>)}
     {frame && <button type="button" className="ghost tiny" title={t("ai.frame.h")} onClick={() => void Promise.resolve(frame()).then((x) => x && set({ prompt: x, _before: p.prompt || "" }))}>{s("template")}</button>}
     <button type="button" className="ghost tiny" disabled={writing} title={t("ai.write.h")} onClick={write}>{s(writing ? "polish.busy" : parts ? "win.polish" : "polish")}</button>
     {p._before && <button type="button" className="ghost tiny" onClick={() => set({ prompt: p._before, _before: "" })}>↶ {t("ai.restore")}</button>}

@@ -1,4 +1,5 @@
 // The project as the core stores it, and what the UI derives from it.
+import type { Floor } from "./floor";
 import type { Core } from "../lib/api";
 import { NOTE_FRAMES, NOTE_SILENT, NOTE_SOUND_LOCKED } from "../i18n/llm";
 
@@ -16,6 +17,7 @@ export interface Take {
   snap?: { params: Params }; work?: { params: Params };                       // the settings it was made with, and as they were changed since
   sig?: string; part?: number;                                                // part: it is the start of another one, up to this second
   segs?: { a: number; b: number; hard: boolean; ctx: number; file: string; seed: number }[];      // the parts a swapped or edited clip was made of
+  segs_of?: number;                                                           // only the first of so many parts are made yet
   half?: { file: string; step: number; of: number };                      // stopped after `step`: what it can be gone on from
   kept?: "first" | "raw";                                                     // a later step failed: the first pass, or the render without its last steps
   redo?: { from: number; a: number; b: number; strength: number; whole: boolean };
@@ -37,7 +39,10 @@ export interface Character { id: string; name: string; /** none: someone who act
   /** The pictures that go into a render, and whether they, its RefMods or both do. */
   main?: string[]; bring?: "refs" | "refmod" | "both";
   /** What its pictures and voice are made from, the voice in VoiceStudio, and which picture shows which view. */
-  idea?: string; head?: { text: string; of: string }; style?: string; voice_say?: string; line?: string; voice_id?: string; looks?: Record<string, string> }
+  idea?: string; head?: { text: string; of: string }; style?: string; voice_say?: string; line?: string; voice_id?: string; looks?: Record<string, string>;
+  /** Of a place: how closely it is made, its 3D set, and the plain shapes a stage in it starts with. */
+  grade?: "" | "grey" | "fine"; set?: string; layout?: Layout }
+export interface Layout { from?: string; items: Floor["items"]; cam?: [[number, number, number], [number, number, number], number]; walk?: [number, number, number, number] }
 export interface JoinSet { head: number; tail: number; redraw: number; redraw_tail: number }
 export interface Join extends JoinSet { head_of: number | null; tail_of: number | null }
 export interface CardEdit {
@@ -58,10 +63,12 @@ export interface Project {
   id: string; name: string; folder: string; scenes: Scene[]; routes: Route[]; current_route: string;
   library?: string;                                                         // the user's own folder of material; its files are called media/...
   defaults?: Shared;
-  shots: Record<string, Shot>; films?: Film[]; before?: string; assets: Asset[]; characters: Character[]; bins: string[]; stars: string[]; can_undo: boolean; can_redo: boolean;
+  shots: Record<string, Shot>; films?: Film[]; floors?: Floor[]; sets?: Set3[]; before?: string; assets: Asset[]; characters: Character[]; bins: string[]; stars: string[]; can_undo: boolean; can_redo: boolean;
   states?: Record<string, Record<string, CardState>>; old_stills?: Record<string, string[]>; joins?: Record<string, Join[]>;
   trashed_shots?: Shot[]; trashed_takes?: (Take & { shot: string })[]; trashed_assets?: Asset[];
 }
+/** A finely made place. `views`: where its pictures were taken from; `spec`: the list it is built from. */
+export interface Set3 { id: string; name: string; picture: string; said: string[]; /** of the user's own model: how wide, high and deep */ box?: number[]; spec: { file?: boolean; scale?: number; turn?: number; room?: { w: number; d: number; h: number } | null; things?: { id: string }[] } & Record<string, unknown>; built: string; views: { name: string; file: string; pos: [number, number, number]; aim: [number, number, number]; lens: number; tall?: boolean; /** the same side as a photograph of a real place */ real?: string }[]; /** where the user stood with the camera */ cams?: { name: string; pos: [number, number, number]; aim: [number, number, number]; lens: number; tall?: boolean }[]; /** sides that are to be shown as they were rendered */ plain?: string[]; /** what the place looks like in words, for the photographs */ look?: string; plan: string; glb: string; /** where things stand: [x0, x1, y0, y1, z0, z1] */ things?: Record<string, number[]>; notes: { what: string; a: string; b?: string }[]; /** what its sides are called, for those with a name of their own */ names?: Record<string, string> }
 export interface ProjectSummary { id: string; name: string; updated: number; shots: number; takes: number }
 export interface Reminder { code: string; file?: string; sound?: number; clip?: number; max?: number; count?: number; start?: number }
 export interface RecipeRow { name: string; source: "forgehub" | "webui" | "builtin"; fields: Params; kind?: string; absent?: string[] }       // absent: models it names that this computer does not have
@@ -153,7 +160,7 @@ export function outgoing(p: Params): Params {
 export function waitsFor(p: Params, shared: string[] = []): { keys: string[]; done: boolean }[] {
   const mode = modeOf(p), one = (...keys: string[]) => ({ keys, done: keys.some((k) => has(p[k])) });
   const edits = p.swap_engine === "viggle_edit" && !p._swap_place, model = { keys: ["checkpoint"], done: has(p.checkpoint) && p.checkpoint !== "auto" };
-  if (mode === "swap") return [...(p.motion === "grey" && !p.guide_video ? [one("motion_video")] : [one("guide_video"), ...((p.motion === "grey" || p.motion === "depth") && String(p.swap_engine || "ref2va") === "ref2va" ? [one("motion_video")] : [])]), ...(edits ? [one("custom_prompt")] : [{ keys: ["role_image"], done: has(p.role_image) || has(p.refmods) }]), model];
+  if (mode === "swap") return [...(p.motion === "grey" && !p.guide_video ? [one("motion_video")] : [one("guide_video"), ...(["grey", "depth", "swap"].includes(String(p.motion ?? "")) && String(p.swap_engine || "ref2va") === "ref2va" ? [one("motion_video")] : [])]), ...(edits ? [one("custom_prompt")] : [{ keys: ["role_image"], done: has(p.role_image) || has(p.refmods) }]), model];
   const stuff = mode === "fl2va" ? [one("first_frame", "last_frame")] : mode === "multiref" ? [{ keys: ["ref_items"], done: shared.length > 0 || has(p.ref_items) || has(p.refmods) || !!p._cast || !!p.face_motion?.mesh }]
     : mode === "inpaint" ? [one("canvas_path")] : mode === "dub" ? [one("dub_video")] : mode === "extend" ? [one("extend_clip")]
       : mode === "reframe" ? [one("rf_src"), ...(p.rf_tool === "paint" ? [{ keys: ["rf_regions"], done: (p.rf_regions ?? []).length > 0 }] : [])] : [];
@@ -239,7 +246,7 @@ export const fileUrl = (core: Core, p: Project, file: string) => core.mediaUrl(a
 export const baseName = (f: string) => f.split(/[\\/]/).pop() ?? f;
 
 const INPUTS = new Set(("prompt prompt_neg seed seconds batch_count ref_image ref_items face_motion first_frame last_frame canvas_path mask_path dub_video dub_voices dub_out stop_after audio_file control_media extend_clip extend_frames extend_at extend_no_audio extend_soft extend_join window_mode shots video_submode material explain out_name width height source_clip upscale "
-  + "guide_video role_image extra_ref_images extra_ref_roles swap_people rf_tool rf_src rf_start rf_aspect rf_x rf_y rf_scale rf_regions rf_act rf_first ref_mask guide_in guide_out seg_mode seg_cuts seg_scenes ref_trims shared_trims target_desc role_desc swap_scene_note custom_prompt start_sec pins").split(" "));
+  + "guide_video role_image extra_ref_images extra_ref_roles swap_people rf_tool rf_src rf_start rf_aspect rf_x rf_y rf_scale rf_regions rf_act rf_first ref_mask guide_in guide_out seg_mode seg_cuts seg_scenes place_views ref_trims shared_trims target_desc role_desc swap_scene_note custom_prompt start_sec pins").split(" "));
 /** The part of a version's parameters that is not its inputs: model, sampling, size. */
 export const settingsOf = (p: Params): Params => Object.fromEntries(Object.entries(p).filter(([k]) => !k.startsWith("_") && !INPUTS.has(k)));
 
@@ -285,7 +292,14 @@ export function mainOf(c: Pick<Character, "refs" | "main" | "looks" | "kind">): 
   const own = c.refs.filter((f) => c.main?.includes(f)), best = FULL[c.kind ?? ""].map((v) => c.looks?.[v]).filter((f): f is string => !!f && c.refs.includes(f));
   return own.length ? own : best.length ? best : c.refs.slice(0, 1);
 }
-export const namedIn = (prompt: unknown, people: Character[] = []) => people.filter((c) => String(prompt ?? "").includes(`@${c.name}`));
+/** Whom a prompt names. The longest name wins, so @Ann is not in @Anna; the same rule as in core/forgehub_core/characters.py. */
+export function namedIn(prompt: unknown, people: Character[] = []): Character[] {
+  const text = String(prompt ?? ""), by = new Map(people.filter((c) => c.name).map((c) => [c.name, c])), on = new Set<Character>();
+  if (!by.size || !text.includes("@")) return [];
+  const names = [...by.keys()].sort((a, b) => b.length - a.length).map((n) => n.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"));
+  for (const m of text.matchAll(new RegExp(`@(${names.join("|")})`, "g"))) if (!(/[A-Za-z0-9_]$/.test(m[1]) && /^[A-Za-z0-9_]/.test(text.slice(m.index + m[0].length)))) on.add(by.get(m[1])!);
+  return people.filter((c) => on.has(c));
+}
 
 // ---- face motion ------------------------------------------------------------------------------------
 /** How a performance is taken from its video; what is not said is as in FACE_HOW. */

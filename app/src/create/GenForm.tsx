@@ -6,6 +6,7 @@ import { newClip, type Seg } from "./segments";
 import { AiRow, Check, Field, FormCtx, GEN, Model, Num, PromptBox, Recipe, Refs, Section, Sel, SharedCut, Slot, TIERS, useForm, type FormApi } from "./ShotForm";
 import { cardsOf, shortName } from "./material";
 import { Explains, Materials } from "./MaterialBoxes";
+import { PlaceViews, Staged } from "./PlaceViews";
 import { baseName, dwdNames, editOf } from "./model";
 import { Reframe } from "./Reframe";
 import { fileKind, splitRef } from "./model";
@@ -156,7 +157,7 @@ function Form({ film, plain }: { film?: boolean; plain?: boolean }) {
       {(joined.head || joined.tail) && <div className="mode-line"><span className="badge big join">{t(joined.head && joined.tail ? "join.bridge" : joined.head ? "act.continue" : "act.before")}</span></div>}
       {!GEN.includes(mode) && <div className="hint sw-note">{s(mode === "reframe" ? `mode.${editOf(p)}.h` : `mode.${mode}.h`)}</div>}
       <Material segs={segs} /><RefModField />{!GEN.includes(mode) && <Control />}
-      {segs.length > 1 ? <SegTexts segs={segs} name="prompt" empty={s("prompt.e")} /> : windows ? <><div className="field-l">{s("win.texts")}</div><WindowCards /></> : <PromptBox area={6} label={s("prompt")} placeholder={s(mode === "reframe" ? `prompt.${p.rf_tool === "paint" ? p.rf_act || "remove" : "outpaint"}.e` : "prompt.e")} long={mode === "dub" || mode === "inpaint" || mode === "reframe" ? undefined : Number(p.seconds) || 5} />}{GEN.includes(mode) && <Explains />}<AiRow parts={windows} /><Negative always /><Sound />
+      {segs.length > 1 ? <SegTexts segs={segs} name="prompt" empty={s("prompt.e")} /> : windows ? <><div className="field-l">{s("win.texts")}</div><WindowCards /></> : <Staged><PromptBox area={6} label={s("prompt")} placeholder={s(mode === "reframe" ? `prompt.${p.rf_tool === "paint" ? p.rf_act || "remove" : "outpaint"}.e` : "prompt.e")} long={mode === "dub" || mode === "inpaint" || mode === "reframe" ? undefined : Number(p.seconds) || 5} /></Staged>}{GEN.includes(mode) && <PlaceViews />}{GEN.includes(mode) && <Explains />}<AiRow parts={windows} /><Negative always /><Sound />
     </Section>}
     {!plain && <Section title={title("s3")} open badge={size}><Size look={look} film={film} />{film && <><RefModField /><Control /></>}</Section>}
     {!plain && <Section title={title("s4")} open><Sampling film={film} /></Section>}

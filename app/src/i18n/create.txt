@@ -94,6 +94,14 @@ half.over|从这里精修…|Refine from here…
 half.over.h|不接着原来的步数，把这一版的画面重新细化一遍（不经过视频编码，声音保留）|Works this version over instead of finishing it, without going through a video file; the sound stays
 half.overAsk|精修强度（0–1，越大改动越多）|Strength (0–1, higher changes more)
 half.overBad|强度要在 0 和 1 之间|The strength has to be between 0 and 1
+parts.name|前 {n}/{m} 段|Parts 1-{n} of {m}
+parts.at|出到第 {n}/{m} 段|{n} of {m} parts made
+parts.next|接着出下一段|Next part
+parts.next.h|前面的段不动，接着出下一段。提示词和设置用镜头现在的|The finished parts stay; the next one goes on from them. Uses the shot's present prompts and settings
+parts.rest|剩下的都出完|All the rest
+parts.rest.h|前面的段不动，把剩下的段一次出完|The finished parts stay; all the others are made in one go
+parts.again|这段重出|This part again
+parts.again.h|只把最后出的这一段换个种子重出|Makes only the last part again, with a new seed
 half.at|停在第 {n} 步（共 {m} 步）|Stopped after step {n} of {m}
 half.name|看到第 {n}/{m} 步|Step {n}/{m}
 kept.first|第一遍（超分没成功）|First pass (enlarging failed)
@@ -878,6 +886,7 @@ cannot.join_mode|这种镜头不能和前后镜相接|This kind of shot cannot b
 cannot.no_take|“{n}”还没有版本，先出它|"{n}" has no version yet. Render it first
 cannot.short_take|“{n}”太短，不够承接的长度|"{n}" is too short for that many frames
 cannot.take_gone|这个版本已经不在了|That version is gone
+cannot.parts_changed|分段、尺寸或原片的选取和这个版本不一样了，出好的段对不上。改回去再接着出，或者从头出一条|The parts, the size or the stretch of the clip are no longer those of this version, so its finished parts do not fit. Change them back, or render from the start
 cannot.no_seam|这两镜之间没有接缝可修|There is no seam to repair here
 cannot.no_next|没有下一镜|There is no next shot
 remind.join_upscale_only|二采设成“只放大”时，接缝处承接的画面不会保留|With the second pass set to "upscale only", the frames carried over at the seam are not kept
@@ -1470,6 +1479,9 @@ asst.t.order_shots|调整顺序|Reorder
 asst.t.join_shot|设置衔接|Joining
 asst.t.set_look|设置整体风格|Overall look
 asst.t.add_character|添加角色|Add a character
+asst.t.build_place|搭 3D 场景|Build a 3D place
+asst.t.stage_shot|在片场排戏|Stage on the 3D stage
+asst.t.film_stage|拍走位，交给镜头|Film the staging for the shot
 asst.t.render_shots|出镜头|Render shots
 asst.t.make_pictures|出图|Make pictures
 asst.t.make_song|作曲|Make a song
@@ -1607,6 +1619,8 @@ llm.s.lyrics.h|写歌词和曲风描述|Lyrics and the description of the style
 llm.s.translate|配音和字幕翻译|Dub and subtitle translation
 llm.s.translate.h|导出外语字幕，以及翻译配音选“自己的 LLM”时用|For subtitles in another language, and for dubs translated by your own LLM
 llm.s.publish|写发布文案|Publishing texts
+llm.s.set3d|搭 3D 场景|Furnishing 3D places
+llm.s.set3d.h|片场的精细场景：列出家具、布局和光线，再看图检查。要强一点、能看图的模型|Finely made places for the 3D stage: furniture, layout and light, and a look at the result. Wants a stronger model that can see
 llm.s.publish.h|成片的标题、简介、标签和封面提示词|Titles, description, tags and the cover prompt of a film
 llm.s.assistant|助手对话|Assistant
 llm.s.assistant.h|项目助手的对话和操作|The project assistant's talk and work
@@ -1817,8 +1831,8 @@ pub.letter|把字写上去|Letter it
 pub.letter.h|带着这张封面到图片空间，画面不动，只加上标题|Takes this cover to the picture space: the picture stays, the title is added
 pub.save|保存|Save
 pub.copied|已复制|Copied
-export.gaps|没出的 {n} 镜用分镜图代替|Stills stand in for the {n} shots not made yet
-export.gaps.h|按计划时长放分镜图和已配好的声音，没有分镜图的放镜头名；不勾则跳过|Shown for their planned length with the sound they already have; without a still, a card with the name. Unticked: skipped
+export.gaps|没出的 {n} 镜用走位视频或分镜图代替|Guide videos or stills stand in for the {n} shots not made yet
+export.gaps.h|按计划时长放片场的走位视频，没有就放分镜图，再没有就放镜头名；已配好的声音一起放。不勾则跳过|Shown for their planned length: the guide video from the 3D stage, else the still, else a card with the name, with the sound they already have. Unticked: skipped
 export.kit|标题、简介、标签和封面一起存|Save titles, description, tags and cover too
 export.kit.h|在成片旁边多存一个 .txt 和一张封面图|A .txt and the cover picture next to the film
 pub.setCover|设为成片封面|Make it the cover of the film
@@ -1889,7 +1903,7 @@ sw.plato_key|Plato Key（小编码器投影）|Plato Key (small encoder projecti
 sw.plato_key.h|配合 Qwen3-VL 2B / 4B / 8B 小文本编码器使用，省显存和硬盘。Key 放模型目录的 plato_keys 文件夹，编码器放 text_encoders。官方 Key：huggingface.co/datasets/sfumato-ai/tela-showcase → plato-keys/keys|For the small Qwen3-VL 2B / 4B / 8B text encoders; saves VRAM and disk. Keys go into plato_keys of the model folder, encoders into text_encoders. Official keys: huggingface.co/datasets/sfumato-ai/tela-showcase → plato-keys/keys
 sw.ref_tokens|参考 Token 裁剪|Reference token pruning
 sw.ref_tokens.full|full (完整参考)|full (whole reference)
-sw.ref_tokens.codec|codec (提速 1.8×)|codec (1.8× faster)
+sw.ref_tokens.codec|codec (提速 1.8×，背景可能变)|codec (1.8× faster, the background may change)
 sw.ref_tokens.pcrg|pcrg (动态裁剪)|pcrg (dynamic)
 sw.ref_cache|DnA 参考缓存 (--ref-cache)|DnA reference cache (--ref-cache)
 sw.ref_cache.off|关闭 (默认)|Off (default)
@@ -2035,6 +2049,7 @@ sw.sampler.dpmpp_2m|dpmpp_2m (多步)|dpmpp_2m (multistep)
 sw.sampler.dpmpp_2m_sde|dpmpp_2m_sde (多步)|dpmpp_2m_sde (multistep)
 sw.sampler.er_sde|er_sde (多步)|er_sde (multistep)
 sw.sampler.dpmpp_3m_sde|dpmpp_3m_sde (多步)|dpmpp_3m_sde (multistep)
+sw.sampler.unipc|unipc (多步，需 tela 0.6.4)|unipc (multistep, needs tela 0.6.4)
 sw.steps|步数 (0=自动匹配 LoRA)|Steps (0 = as the LoRA)
 sw.seed|随机种子 (-1随机)|Seed (-1 random)
 sw.cfg|CFG (1.0=关)|CFG (1.0 = off)
@@ -2884,6 +2899,9 @@ sw.seg.frames|{n} 帧|{n} frames
 sw.seg.own|自定义|Custom
 sw.seg.grid|按 17k+5 填：5、22、39、56、73…|Use 17k+5: 5, 22, 39, 56, 73...
 sw.seg.level|接缝调色|Match colours at the seams
+sw.seg.review|出一段停一下|Stop after each part
+sw.seg.review.h|每出好一段就停下来给你看。满意就接着出下一段，不满意就重出这一段，也可以把剩下的一次出完|Stops after every part so that you can look at it: go on with the next, make this one again, or let it make all the rest
+sw.seg.review.on|出一段停一下。|Stops after each part.
 sw.seg.soft|接着上一段（{n} 帧）|Goes on from the part before ({n} frames)
 sw.seg.hard|切镜，不接|A scene cut, starts afresh
 sw.seg.cut.soft|{t} 分段，接着上一段。拖动可移动，双击删除|{t}, goes on. Drag to move, double click to remove
@@ -2902,9 +2920,11 @@ sw.seg.same|没写：和第 {n} 段一样|Empty: the same as part {n}
 sw.seg.over|只有 {n} 段，这段用不到|There are only {n} parts, this is not used
 sw.redo.menu|分段重出…|Make parts again...
 sw.redo.title|重出哪几段|Which parts to make again
-sw.redo.h|勾上的换个种子重出，其余沿用这个版本，拼成一条新版本。提示词和设置用镜头现在的。|The ticked parts are made again with a new seed, the others are taken from this version. Uses the shot's present prompts and settings.
+sw.redo.h|勾上的换个种子重出，其余沿用这个版本，拼成一条新版本。前后不重出的段会把这一段两头锁住，接得上。提示词和设置用镜头现在的。|The ticked parts are made again with a new seed, the others are taken from this version. A part is held at both ends by neighbours that stay, so it joins up. Uses the shot's present prompts and settings.
 sw.redo.go|重出|Make them
 sw.redo.from|从这段起都勾|From here on
+sw.redo.both|两头锁住|Held at both ends
+sw.redo.both.h|开头接着前一段，结尾正好落到后一段的第一帧上，所以后面不用重出。会多算约一秒|It goes on from the part before and lands on the first frame of the one behind, which can stay. Takes about a second of film more
 sw.redo.jump|接缝可能跳|Seam may jump
 f.shared|公共|Shared
 f.shared.h|项目公共素材，在「项目设置」里增删和换位；编号排在本镜素材前面|Shared by the project; add, remove or move it in the project settings. Numbered before the shot's own
@@ -2937,6 +2957,27 @@ sw.seg.texts.p|每段只看得到自己的提示词。留空就和上一段一�
 sw.motion|动作从哪来|Where the movement comes from
 sw.motion.clip|原片|The clip
 sw.motion.clip.h|直接看原片。最省事，先用这个|The model sees the clip itself. The simplest way, try it first
+sw.motion.swap|打码换人|Blurred swap
+sw.motion.swap.h|把原来的人按轮廓打糊，垫在底下。换得最准，背景不变；一次换一个人|Whoever is replaced is blurred along their outline and lies underneath. The closest swap, same background; one person at a time
+sw.scope|换哪里|What is replaced
+sw.scope.outfit|人 + 衣服|Person + clothes
+sw.scope.outfit.h|整个人都照参考图|All of it as in the picture
+sw.scope.body|人，衣服不换|Person, same clothes
+sw.scope.body.h|脸、头发、皮肤照参考图；原片的衣服照样重画，细节可能有出入|Face, hair and skin as in the picture; the clothes of the clip are drawn again, details can differ
+sw.scope.head|只换头|Head only
+sw.scope.head.h|只动脸和头发，身体和衣服留着原片的|Only face and hair; body and clothes stay those of the clip
+sw.scope.again|换的范围改过了，请重新圈一次人|What is replaced has changed. Outline the person again
+sw.scope.role|新角色的图换过了。重新圈一次，才会用抠好的新图；现在直接用整张图|The picture of the new character has changed. Outline again to use it cut out; for now the whole picture is used
+sw.scope.plain|新角色的图还没抠出来，会直接用整张图。点下面的按钮会一起抠好|The new character is not cut out yet, so the whole picture is used. The button below does that as well
+sw.swap_match|颜色和亮度对齐原片|Light and colours as in the clip
+sw.swap_lora|换人 LoRA|Swap LoRA
+sw.swap_lora.get|模型文件夹里没有换人 LoRA（0.08 GB）|There is no swap LoRA in the model folders (0.08 GB)
+sw.wear.new|新衣服|The new clothes
+sw.wear.old|原片里的衣服|The clothes in the clip
+sw.wear.e|用英文写颜色、料子、款式，或点 AI 识别；空着也能出|Colour, fabric and cut, or press AI describe; can be left empty
+sw.wear.h|每个镜头写一次就行，空着的段用前一段的|Once for every shot is enough: a part without a text uses the one before
+sw.role_desc.face|只写脸和头发，衣服写在上面|Only face and hair; the clothes go above
+sw.under|垫底视频|Clip underneath
 sw.motion.grey|灰模|Grey body
 sw.motion.grey.h|模型只看一个灰色 3D 人。也能放自己做的灰模视频，用来带动作、构图和运镜|The model sees only a grey 3D figure. A grey video of your own works too: it leads movement, framing and camera
 sw.motion.depth|原片 + 深度|Clip + depth
@@ -2948,6 +2989,8 @@ sw.motion_video.grey|灰模视频 <Video 1>|Grey video <Video 1>
 sw.motion_video.grey.e|从原片提取，或者放自己做的|Made from the clip, or put in your own
 sw.motion_video.depth|深度视频 <Video 2>|Depth video <Video 2>
 sw.motion_video.depth.e|从原片提取，或者放现成的|Made from the clip, or put in one you have
+sw.motion_video.swap|蒙版：白色是要换的人|Mask: white is who is replaced
+sw.motion_video.swap.e|从原片圈出来，或者放自己做的|Made from the clip, or put in your own
 sw.mo_who|提取谁|Who
 sw.mo_who.main|画面里最主要的人|The main person
 sw.mo_who.all|所有人（最多 4 个）|Everyone (up to 4)
@@ -2959,6 +3002,8 @@ sw.mo_parts|需要的组件还没装，约 {n}|Some parts are missing, about {n}
 sw.mo_noClip|先放入原动作视频|Put in the source video first
 sw.mo_go.grey|从原片提取灰模|Make the grey video from the clip
 sw.mo_go.depth|从原片提取深度|Make the depth video from the clip
+sw.mo_go.swap|圈出要换的人|Outline who is replaced
+sw.mo_again.swap|重新圈一次|Outline again
 sw.mo_again.grey|重新提取灰模|Make the grey video again
 sw.mo_again.depth|重新提取深度|Make the depth video again
 sw.motion_lora|动作迁移 LoRA|Motion transfer LoRA
@@ -2967,6 +3012,9 @@ sw.motion_lora.get|模型文件夹里没有动作迁移 LoRA（0.17 GB）|There 
 sw.motion_strength|强度|Strength
 fm.at.depth|计算深度|Working out the depth
 mo.ready|之前提取过，直接放上了|Made before, put in place
+remind.swap_scope|换的范围改过了，蒙版还是按原来的范围圈的。建议先重新圈一次|What is replaced has changed, but the mask was made for the other choice. Better outline the person again
+remind.swap_one|「打码换人」一次只换一个人，其他几位不会换|A blurred swap replaces one person at a time; the others are not replaced
+remind.swap_place|「打码换人」会保留原片的背景，新背景图基本不起作用。要换背景请用灰模或深度|A blurred swap keeps the background of the clip, so the new place hardly shows. For a new place use the grey body or the depth
 remind.motion_short|提取的动作视频没有盖住现在用的这一段，请重新提取|The movement video does not cover the part that is used now. Make it again
 err.motionNobody|没有在这段视频里找到人|Nobody was found in this part of the video
 err.motionLong|一次最多提取 60 秒，请先把原片剪短|60 seconds at most in one go. Cut the clip first
@@ -2992,6 +3040,7 @@ sw.lu.other.split|想让二采换底模或 LoRA，请选 upscale+refine|To give 
 remind.refiner_joined|要接住前后画面的镜头和分段出的片，二采不能换底模和 LoRA，这次会沿用一采的|Shots tied to their neighbours and clips made in parts cannot have another checkpoint or LoRA for the second pass; the first one's are used
 remind.refiner_mask|带蒙版的编辑，二采不能换底模和 LoRA，这次会沿用一采的|Edits with a mask cannot have another checkpoint or LoRA for the second pass; the first one's are used
 remind.refiner_windows|开了分窗时，二采不能换底模和 LoRA，这次会沿用一采的|With windows the second pass cannot have another checkpoint or LoRA; the first one's are used
+err.keptParts|有一段没出成，前面出好的段已经存成一个版本，可以从它接着出。原因：{x}|One part failed. Those before it are kept as a version you can go on from. Reason: {x}
 err.keptLatent|二采没跑成，一采已经留着。改一下二采的底模、LoRA、采样器、步数或强度，再点出片，会直接接着跑二采。原因：{x}|The second pass failed, the first one is kept. Change the checkpoint, LoRAs, sampler, steps or strength of the second pass and render again: it goes straight on from there. Reason: {x}
 sw.lu.re.own|精修步数留空时，用 tela 的默认步数|With the steps left empty tela uses its own number
 space.take|要素提取|Extract
@@ -3034,7 +3083,7 @@ el.g.sound.h|原声、人声、台词和曲谱|The sound, the voice, the words a
 el.grey|灰模|Grey body
 el.grey.good|有体积，前后和正反面清楚，不带原来的衣服|Has volume; front and back are clear; none of the old clothes
 el.grey.bad|要装的模型较大，提取也较慢；最多 4 个人|Large models, slower; four people at most
-el.grey.use|换人，尤其是连背景一起换|Swapping a character, above all with a new background
+el.grey.use|换人，尤其是连背景一起换；也能把动作给片场里的人|Swapping a character, above all with a new background; also gives the movement to somebody on the 3D stage
 el.depth1|深度（只留人）|Depth (people only)
 el.depth1.good|肢体谁前谁后很清楚，动作跟得紧|Which limb is in front is clear; followed closely
 el.depth1.bad|裙摆、长发这类大轮廓会留下来|Big shapes such as skirts and long hair stay
@@ -3163,7 +3212,7 @@ lib2.s.fast.h|少走几步就能出片，按主模型选对应的|Fewer steps; p
 lib2.s.image|图片|Pictures
 lib2.s.image.h|生图、改图、扩图|Making, editing and extending pictures
 lib2.s.swap|换人|Character swap
-lib2.s.swap.h|换人页的动作 LoRA 和首帧融图|The motion LoRA and the painted first frame of the swap page
+lib2.s.swap.h|换人页的换人 LoRA、动作 LoRA 和首帧融图|The swap and motion LoRAs and the painted first frame of the swap page
 lib2.s.viggle|Viggle 与视频编辑|Viggle and video editing
 lib2.s.viggle.h|Viggle 换人、改视频、扩画幅、去物换物|Viggle swaps, editing a video, new shapes, removing and replacing things
 lib2.s.face|表情迁移|Face motion
@@ -3796,3 +3845,427 @@ char.need.idea|一句话说明|A few words
 char.need.refs|参考图|Reference pictures
 char.need.image|画图模型|A model to draw with
 char.all.h|人物画四视图、做音色，场景画全景，道具画多角度图。用“图片”页现在选的模型|Characters get four views and a voice, places the whole view, objects several sides. Drawn by the model chosen in the picture space
+space.floor|片场|3D stage
+fl.settings|设置|Settings
+fl.loading|正在打开…|Opening…
+fl.begin|先搭个场景|Start with a place
+fl.begin.h|放东西、让人走位、架机位，拍成引导视频交给镜头。选一个开始，里面的东西都能改|Put things there, let people walk, set up cameras, and give the guide video to a shot. Pick one to start; everything in it can be changed
+fl.pickPlace|选一个开始，里面的东西都能改|Pick one to start; everything in it can be changed
+fl.new|新片场…|New stage…
+fl.delete|删除这个片场|Delete this stage
+fl.delete.h|已经交给镜头的视频会留下|Videos already given to shots stay
+fl.place.empty|空地|Empty ground
+fl.place.stall|街边小摊|Street stall
+fl.place.room|客厅|Living room
+fl.place.alley|窄巷|Alley
+fl.place.street|街道|Street
+fl.place.cafe|咖啡馆|Café
+fl.group.build|建筑|Building
+fl.group.home|室内|Indoors
+fl.group.out|室外|Outdoors
+fl.thing.wall|墙|Wall
+fl.thing.doorwall|带门的墙|Wall, door
+fl.thing.windowwall|带窗的墙|Wall, window
+fl.thing.house|房子|House
+fl.thing.post|柱子|Post
+fl.thing.steps|台阶|Steps
+fl.thing.fence|栏杆|Fence
+fl.thing.awning|棚子|Awning
+fl.thing.table|桌子|Table
+fl.thing.roundtable|圆桌|Round table
+fl.thing.desk|书桌|Desk
+fl.thing.chair|椅子|Chair
+fl.thing.stool|凳子|Stool
+fl.thing.sofa|沙发|Sofa
+fl.thing.bed|床|Bed
+fl.thing.shelf|书架|Bookcase
+fl.thing.cabinet|柜子|Cabinet
+fl.thing.counter|柜台|Counter
+fl.thing.stove|炉灶|Stove
+fl.thing.bowls|一摞碗|Stack of bowls
+fl.thing.lamp|落地灯|Floor lamp
+fl.thing.plant|盆栽|Plant
+fl.thing.screen|电视|TV
+fl.thing.rug|地毯|Rug
+fl.thing.car|汽车|Car
+fl.thing.scooter|电动车|Scooter
+fl.thing.tree|树|Tree
+fl.thing.streetlamp|路灯|Street lamp
+fl.thing.box|方块|Box
+fl.thing.ball|球|Ball
+fl.thing.barrel|圆柱|Cylinder
+fl.people|人物|People
+fl.cams|机位|Cameras
+fl.things|物件|Things
+fl.inside|场上有什么|On the stage
+fl.none|还没有|None yet
+fl.addActor|人物|Person
+fl.addCam|机位|Camera
+fl.addCam.h|放在你现在看的位置|Placed where you are looking from
+fl.actor|人物 {n}|Person {n}
+fl.cam|机位 {n}|Camera {n}
+fl.look.free|全景|Overview
+fl.look.top|俯视|From above
+fl.look.cam|机位|Camera
+fl.tip|拖物件换位置 · 拖空处转视角 · 右键拖平移 · 滚轮远近|Drag things to move them · drag empty ground to turn · right-drag to shift · wheel to zoom
+fl.tip.actor|双击地面：让这个人走到那里 · 拖圆点改落脚点|Double-click the ground to send this person there · drag the dots to move the marks
+fl.tip.cam|直接转动、拖动、滚轮，就是在摆这个机位 · Esc 返回|Turn, drag and zoom: you are moving this camera · Esc to leave
+fl.time.h|拖圆点改时间|Drag the dots to change the times
+fl.walks|走|walks
+fl.runs|跑|runs
+fl.mark|落脚点 {n}|Mark {n}
+fl.act.stand|站着|Stands
+fl.act.reach|伸手|Reaches out
+fl.act.sit|坐着|Sits
+fl.act.wave|招手|Waves
+fl.act.talk|说话|Talks
+fl.act.crouch|蹲下|Crouches
+fl.move.still|固定|Still
+fl.move.in|推近|Push in
+fl.move.out|拉远|Pull out
+fl.move.left|左移|Slide left
+fl.move.right|右移|Slide right
+fl.move.up|升|Rise
+fl.move.down|降|Sink
+fl.move.orbitL|左环绕|Arc left
+fl.move.orbitR|右环绕|Arc right
+fl.move.panL|左摇|Pan left
+fl.move.panR|右摇|Pan right
+fl.move.track|跟拍|Follow
+fl.moves|运镜|Camera move
+fl.amount|幅度|How far
+fl.lens|焦距|Focal length
+fl.lens.h|数字小看得宽，数字大看得近|Small sees wide, large sees close
+fl.camY|机位高度|Height
+fl.aimY|看向高度|Aims at
+fl.follow|盯住|Keeps in view
+fl.follow.none|不盯人|Nobody
+fl.through|从这个机位看|Look through it
+fl.back|回到全景|Back to the overview
+fl.name|名称|Name
+fl.name.h|写进提示词的名字，告诉模型这个灰块是什么|The name in the prompt: tells the model what this grey block is
+fl.turn|朝向|Turned
+fl.w|宽|Width
+fl.h|高|Height
+fl.d|深|Depth
+fl.y|离地|Off the ground
+fl.y.h|放在桌上的东西，填桌子的高度|For things on a table: the height of the table
+fl.copy|复制|Duplicate
+fl.remove|删除|Delete
+fl.who|谁来演|Played by
+fl.who.none|不指定|Nobody yet
+fl.who.h|选了角色，出片时会带上他的参考图|With a character chosen, their pictures go into the render
+fl.who.empty|在创作页的「角色」里建好人物，这里就能选|Characters made on the Create page can be chosen here
+fl.color|颜色|Colour
+fl.height|身高|Height
+fl.marks|走位|Marks
+fl.marks.h|双击地面加一个落脚点|Double-click the ground to add one
+fl.at|到达|At
+fl.stay|停留|Stays
+fl.stay.h|停多久再走|How long before they go on
+fl.face|朝向|Faces
+fl.face.h|留空是顺着走的方向；0 朝向你，90 朝右，180 背对，-90 朝左|Empty: the way they walk; 0 towards you, 90 right, 180 away, -90 left
+fl.auto|自动|auto
+fl.long|时长|Length
+fl.ratio|画幅|Shape
+fl.start.h|点场上的东西，在这里改它|Click something on the stage to change it here
+fl.check|检查|Check
+fl.check.ok|没有发现问题|Nothing found
+fl.note.fast|{who} 在 {s} 秒走得太快：每秒 {n} 米|{who} moves too fast at {s}s: {n} m/s
+fl.note.slow|{who} 在 {s} 秒走得很慢：每秒 {n} 米|{who} moves very slowly at {s}s: {n} m/s
+fl.note.out|{who} 从 {s} 秒起不在画面里|{who} is out of the picture from {s}s
+fl.note.wall|机位在 {s} 秒穿进墙里|The camera is inside a wall at {s}s
+fl.note.small|{who} 在画面里太小，脸会糊。要看表情就另架一个近的机位|{who} is very small in the picture; the face will be soft. Set up a closer camera for expressions
+fl.note.near|{who} 在 {s} 秒几乎贴到机位上|{who} almost touches the camera at {s}s
+fl.note.long|超过 8 秒容易走样，可以分成两个镜头|Over 8 seconds things tend to drift; two shots are safer
+fl.pickActor|先点一个人，再双击地面让他走过去|Click a person first, then double-click the ground to send them there
+fl.lastCam|至少要留一个机位|One camera has to stay
+fl.hand|交给「{n}」|Give to "{n}"
+fl.hand.none|交给新镜头|Give to a new shot
+fl.hand.h|拍下当前机位，挂到选中的镜头上，说明写进提示词。之前交过的会换成这条|Films the current camera for the selected shot and writes the explanation into the prompt. One given before is replaced
+fl.handNew|交给新镜头|To a new shot
+fl.handNew.h|拍下当前机位，用它建一个新镜头|Films the current camera and makes a new shot with it
+fl.filming|正在拍 {n}%，点这里停止|Filming {n}%, click to stop
+fl.given|已交给「{n}」，看一下提示词就能出片|Given to "{n}"; look over the prompt and render
+fl.shotGone|那个镜头已经删掉了，引导视频在素材的「片场」里|That shot was deleted; the guide video is among the media, under Stages
+fl.givenNew|已建好镜头，看一下提示词就能出片|The shot is made; look over the prompt and render
+fl.from|片场：{a} / {b}|3D stage: {a} / {b}
+fl.goto|去片场|Open
+fl.cut|拍哪段|Films
+fl.cut.h|这个机位只拍表演中的这一段。在时间条上拖两头也行|The stretch of the performance this camera films. You can also drag its ends on the timeline
+fl.cut.all|整段|All of it
+fl.moving.h|镜头什么时候动|When the camera moves
+fl.handOn|接着「{n}」拍|Go on from "{n}"
+fl.handOn.h|同一个机位接着往下拍，建一个新镜头，开头锁住上一镜的结尾|The same camera films on: a new shot that starts on the last frames of the one before
+fl.tooShort|片场演到 {s} 秒就结束了，先把时长加长，再接着拍|The performance ends at {s}s. Make it longer first, then go on
+fl.old|片场已改|stage changed
+fl.old.h|片场在交给这个镜头之后改过。要用新的，就去片场再交一次|The stage was changed after it was given to this shot. Give it again to use what is there now
+fl.grade.grey|灰模|Plain blocks
+fl.set|精细场景|Place
+fl.set.going|已加入队列，第一次要下载素材，会久一点|In the queue. The first one takes longer: its furniture is downloaded
+fl.set.none|精细场景要用 Blender（免费）。从 blender.org 下载安装，已经装了就在设置里指给软件|Finely made places need Blender (free). Get it from blender.org, or show the program where it is
+fl.set.where|去设置|Settings
+fl.set.change.ph|想改什么？比如：书架换成深色，窗户再大一点|What should change? For example: a darker bookcase, a larger window
+fl.set.change|改|Change
+fl.set.photos|拍场景照|Take pictures
+fl.set.photos.h|把这些角度渲成大图，放进素材，可以当参考图|These views as large pictures among the media, for use as references
+fl.set.photosGoing|正在拍，好了会放进素材的「场景」|Being taken; they go into the media, under Places
+fl.set.filming|Blender 在后台拍走位视频，好了自动交给镜头|Blender films it in the background and the shot gets it when it is done
+fl.set.from|家具、材质和窗外的景色来自 Poly Haven|Furniture, materials and the view outside come from Poly Haven
+fl.sn.gone|没有素材：{a}|not available: {a}
+fl.sn.overlap|{a} 和 {b} 叠在一起|{a} and {b} overlap
+fl.sn.door|{a} 挡着门|{a} blocks the door
+fl.sn.moved|{a} 原来在墙外，已挪进来|{a} was outside the walls and was moved in
+job.room|搭房间|building the room
+job.furnish|放家具|furnishing
+job.light|打光|lighting
+job.pictures|拍照|taking pictures
+job.window|准备显示|preparing the view
+job.looking|AI 在检查|the AI is checking
+job.fetch|下载素材|fetching things
+job.film|拍走位|filming
+set.blender|Blender|Blender
+set.blender.h|片场的精细场景用它在后台搭建和渲染。免费，从 blender.org 安装，4.2 或更新|Builds and films finely made places in the background. Free, from blender.org, 4.2 or newer
+err.noBlender|没有找到 Blender。请在设置的「模型与路径」里指定|Blender was not found. Show the program where it is, in the settings
+err.blenderFailed|Blender 出错了：{x}|Blender failed: {x}
+err.setEmpty|AI 给的清单里没有能用的东西，换个说法再试一次|The AI's list had nothing usable in it. Try again in other words
+err.setNoList|AI 没有返回清单，再试一次，或换一个更强的模型|The AI did not return a list. Try again, or use a stronger model
+err.setNoView|这个场景还没有搭好，没有可拍的角度|This place is not built yet, there is no view to take
+err.setSay|写一句话，或者给一张图|Write a few words, or give a picture
+fl.place.bedroom|卧室|Bedroom
+fl.place.office|办公室|Office
+fl.place.corridor|走廊|Corridor
+fl.place.classroom|教室|Classroom
+fl.thing.stairs|楼梯|Staircase
+fl.thing.counterhigh|接待台|Reception desk
+fl.thing.fridge|冰箱|Refrigerator
+fl.thing.sink|水槽|Sink
+fl.thing.bathtub|浴缸|Bathtub
+fl.thing.wardrobe|衣柜|Wardrobe
+fl.thing.nightstand|床头柜|Bedside table
+fl.thing.piano|钢琴|Piano
+fl.thing.office_chair|办公椅|Office chair
+fl.thing.computer|电脑|Computer
+fl.thing.blackboard|黑板|Blackboard
+fl.thing.lectern|讲台|Lectern
+fl.thing.bench|长椅|Bench
+fl.thing.bin|垃圾桶|Litter bin
+fl.thing.parasol|遮阳伞|Parasol
+fl.thing.bush|灌木|Bush
+fl.thing.rock|石头|Rock
+fl.thing.bicycle|自行车|Bicycle
+fl.thing.van|面包车|Van
+fl.thing.busstop|公交站|Bus shelter
+fl.act.point|指向前方|Points
+fl.act.phone|打电话|On the phone
+fl.act.drink|喝水|Drinks
+fl.act.carry|双手捧着|Carries
+fl.act.look|左右看|Looks around
+fl.act.bow|鞠躬|Bows
+fl.act.cheer|欢呼|Cheers
+fl.act.cover|捂脸|Covers face
+fl.guide|怎么交给模型|How the model gets it
+fl.guide.grey|灰模|Grey picture
+fl.guide.grey.h|能接上一镜，几个人也不会认错|Can go on from a shot; several people are not mixed up
+fl.guide.depth|深度|Depth
+fl.guide.depth.h|画面更自由，适合单独一镜。要有 ControlNet 模型|Leaves the look freer, for a shot on its own. Needs the ControlNet model
+fl.depth.many|深度图没有颜色，人多时容易认错，建议用灰模|A depth picture has no colours; with several people the grey picture is safer
+fl.depth.joined|接着拍的镜头用不了深度，这次改用灰模|A shot that goes on from another cannot use depth; the grey picture is used
+fl.guide.half|自动|Automatic
+fl.guide.half.h|有实景照时，走位视频只给前一半步数，后面照着实景照画；接着上一镜时改用素模。没有实景照就全程照着 3D|With a photograph of the place only the first half of the steps see the 3D film and the rest paint from the photograph; going on from a shot it takes the bare model. Without one the 3D film stays all the way
+fl.guide.clay|素模|Bare model
+fl.guide.clay.h|去掉颜色和贴图，只管位置和动作|No colours or textures: only places and movement
+fl.guide.whole|全程照着 3D|The 3D film all the way
+fl.guide.whole.h|场景本身够逼真时用，样子锁得最紧|For a place that already looks real: its look is held most closely
+fl.set.own|用自己的模型…|Use my own model…
+fl.set.own.h|打开 .blend、.glb、.gltf、.fbx 或 .obj 做的场景。会复制一份进项目，原文件不动|Opens a place made as .blend, .glb, .gltf, .fbx or .obj. A copy goes into the project; the file itself is left alone
+fl.set.opening|正在导入，好了会出现在这里|Being brought in; it appears here when it is ready
+fl.set.size|宽 {w} 米，高 {h} 米，深 {d} 米。不对就改缩放|{w} m wide, {h} m high, {d} m deep. If that is wrong, change the scale
+fl.set.scale|缩放|Scale
+fl.set.refit|应用|Apply
+job.take|读取模型|reading the model
+err.setSource|导入的模型文件不在了，请重新导入|The model that was brought in is gone. Bring it in again
+fl.depth.off|这个镜头开着二采、分窗或续写，用不了深度，这次改用灰模|This shot has a second pass, windows or an extended clip, which cannot go with depth; the grey picture is used
+pl.brief|走位视频只给前一半步数|Show the guide video to the first half of the steps only
+pl.brief.h|位置和动作定下来以后就撤掉，后面照着参考图画，不会像电脑画面。接着上一镜、分窗或潜空间放大时做不到，会全程给|Once places and movement are settled it is taken away and the rest is painted from the picture, so it does not look computed. Not possible when going on from a shot, with windows or the latent upscaler: then it stays
+pw.open|走进去拍照|Walk in and take pictures
+pw.open.h|自己开着相机在场景里走，想拍几张拍几张，边拍边改|Walk through the place with a camera, take as many pictures as you like, and change things on the way
+pw.title|在「{n}」里拍照|Taking pictures in "{n}"
+pw.keys|按住画面拖动：转头 · W A S D：走 · Q E：降低、升高 · Shift：快走 · 滚轮：变焦 · 空格：拍|Drag: look round · W A S D: walk · Q E: down, up · Shift: faster · wheel: zoom · space: take a picture
+pw.photo|照片 {n}|Picture {n}
+pw.shoot|拍一张|Take a picture
+pw.taking|正在冲洗…|Being developed…
+pw.goto|回到这个机位|Back to where this was taken
+pw.drop|不要这张|Throw it away
+pw.choose|选中，改成实景|Choose it, to make it real
+pw.wish|看着要改的地方说：这里放个手办，墙上加个相框|Look at the spot and say it: a figurine here, a picture frame on the wall
+pw.changing|正在改，好了场景会自动换上，拍过的照片也会重拍|Being changed. The place is swapped in when it is ready, and the pictures are taken again
+pw.own|自己的模型不能用文字改，在原来的软件里改好再导入|A model of your own cannot be changed in words: change it where it was made and bring it in again
+pw.look|这个地方真实的样子（可以不填）|What the real place looks like (can be left empty)
+pw.look.e|例如：用了二十年的老面摊，油污的砖墙，傍晚暖灯|For example: an old noodle stall, sooty brick wall, warm lamps in the evening
+pw.real|选中的改成实景照|Make the chosen ones into photographs
+pw.real.h|选中的几张拼在一起，一次改完，墙、灯和东西才对得上。场景改过以后要重新改一次|The chosen pictures are painted together in one go, so that walls, lamps and things agree. After a change of the place it has to be done again
+pw.pick|先勾上要改的照片|Choose the pictures first
+pw.making|正在改成实景，好了会自动换上|Being made into photographs; they are swapped in when they are ready
+pw.noModel|先选一个画图模型，推荐 H3-Image|Choose a picture model first; H3-Image is a good one
+pw.most|一次最多 {n} 张|At most {n} in one go
+pw.useReal|实景|Photo
+pw.useReal.h|镜头用实景照|Shots get the photograph
+pw.usePlain|原图|Rendered
+pw.usePlain.h|镜头用 Blender 拍的原图|Shots get the picture as Blender rendered it
+pl.grade|这个地方要多细|How closely it is made
+pl.g.simple|简单|Simple
+pl.g.simple.h|一两张图，或者只写文字。拍一两次的地方够用|A picture or two, or only words. Enough for a place seen once or twice
+pl.g.grey|灰模|Plain blocks
+pl.g.grey.h|图片之外再加一个布局，进片场就能走位|The pictures, and a layout of plain shapes for the stage
+pl.g.fine|精细|Finely made
+pl.g.fine.h|做成 3D，每个角度都对得上。适合反复拍的地方，要装 Blender|Made in 3D, the same from every side. For places used again and again; needs Blender
+pl.layout.h|选一个最像的。细节进片场再改，改完点「存回场景」|Pick the nearest one. Change the details on the stage, then press "Save to the place"
+pl.build|AI 搭|Let the AI build it
+pl.build.h|照着上面的描述和第一张参考图，在后台搭好。要先接上 AI|Built in the background from the description and the first picture. An AI has to be connected
+pl.changing|正在改，好了会自动换上|Being changed; it is swapped in when it is ready
+pl.wish|先写想改什么|Write what should change first
+pl.making|正在搭 3D|3D being built
+pl.plan|俯视图，不交给镜头|From above; not given to shots
+pl.rename|点一下改名字|Click to rename
+pl.refs.h|3D 搭好以后，出片用上面的场景照。这里的图只在搭的时候照着看|Once the 3D is built, shots use its pictures above. These are only looked at while it is built
+pl.drop|不要 3D 了|Remove the 3D
+pl.drop.h|场景变回简单档，图和描述都留着|The place becomes a simple one again; its pictures and description stay
+pl.dropAsk|「{n}」的 3D 场景|the 3D of "{n}"
+pl.corner|角度 {n}|Side {n}
+pl.used|{n} 个镜头在用|used in {n} shots
+pl.often|常用，可以升级成精细|used a lot: could be finely made
+pl.stage|排戏|Stage it
+pl.stage.h|打开片场，在这个场景里安排走位和机位|Opens the 3D stage in this place, to set where people walk and where the camera is
+pl.auto.h|多给几个角度，由模型挑合适的那一面|Several sides are given and the model takes the one that fits
+pl.auto|自动：给了几个角度，模型自己挑。想定死构图，点一张|Automatic: several sides are given and the model picks. Click one to fix the framing
+pl.one|照这个角度拍。镜头转到照片外面时，新露出来的地方是编的；要转到另一边，用「排戏」|Shot from this side. What comes into view beside the picture is made up; to turn to the other side, use "Stage it"
+pl.many|给了几个角度时，镜头别大幅转动，画面会叠影|With several sides, do not turn the camera far: the pictures melt into each other
+pl.off|没有给场景照，只用描述|No pictures of the place, only its description
+pl.staged|画面按片场里的机位来，不另外给场景照|The camera of the stage decides; no other pictures are given
+pl.opens|镜头从一张图或上一镜接着开始，场景照不再给|The shot starts from a picture or from the one before; no pictures of the place are given
+pl.none|还没有图，只用描述。点「编辑」画一张|No picture yet, only the description. Press "Edit" to make one
+pl.refmod|这个场景用 RefMod 带入，不用选角度|This place goes in as a RefMod; there are no sides to choose
+pl.more.h|这一面也给|Give this side too
+pl.less|不给这一面|Leave this side out
+pl.words|片场说明|Notes from the stage
+pl.words.h|片场自动写的，出片时放在提示词最前面|Written by the stage, sent in front of the prompt
+pl.mine|项目里的场景|Places of this project
+pl.plain|空白布局|Plain layouts
+pl.new|新建场景|New place
+pl.edit|编辑场景|Edit the place
+pl.keep|存回场景|Save to the place
+pl.keepNew|存成场景|Save as a place
+pl.keep.h|以后在这个场景里排戏，就从现在的布局开始。已经排好的不变|From now on stages in this place start with this layout. Those that are there stay as they are
+pl.kept|已存回「{n}」|Saved to "{n}"
+pl.keptNew|已存成场景「{n}」，提示词里可以写 @{n}|Saved as the place "{n}"; prompts can say @{n}
+pl.for|正在给「{n}」排戏|Staging for "{n}"
+pl.back|回镜头|Back to the shot
+pl.lay|「{n}」大概是什么布局？|What is "{n}" laid out like?
+pl.lay.h|选一个最像的当起点，进去以后都能改。外观还是用场景的图|Pick the nearest one to start with; everything can be changed. The look still comes from the pictures of the place
+pl.look|外观照着这里的图，机位和走位按片场|The look comes from the picture here, camera and movement from the stage
+pl.quick.h|说一句，AI 写好描述，再搭成 3D|Say it in a line: the AI writes the description and builds it in 3D
+pl.quick.does|AI 会填好下面的资料，在后台搭成 3D。有参考图就照着第一张搭。|AI fills in everything below and has it built in 3D in the background, after the first picture if there is one.
+fl.act.take|拿起来|Picks up
+fl.act.give|递出去|Hands over
+fl.act.open|拉开|Pulls open
+fl.act.read|看书|Reads
+fl.act.type|伏案、打字|Works at a desk
+fl.seat|坐着|sitting
+fl.seat.h|坐着做这个动作|Does it sitting down
+dr.ph|说说怎么演、怎么拍，比如：她从门口走到书桌前坐下，镜头慢慢推近|Say what happens and how it is filmed: she walks from the door to the desk and sits down, the camera moves in slowly
+dr.again|接着改，比如：走慢一点，机位低一些|Change it: a little slower, a lower camera
+dr.prompt|空着就照镜头的提示词排，也可以自己说一句|Leave empty to stage what the shot's prompt says, or say it yourself
+dr.go|排|Stage it
+dr.goPrompt|照提示词排|Follow the prompt
+dr.busy|正在排|Staging
+dr.say|先说一句怎么演、怎么拍|Say first what happens and how it is filmed
+dr.done|排好了。不满意接着说，或者直接拖|Done. Say what to change, or drag things yourself
+dr.longer|演完要 {s} 秒，时长已经改了|It takes {s} s, so the length was changed
+dr.lost|排好了，但这里没有：{x}|Done, but these are not here: {x}
+err.stageSay|先说一句怎么演、怎么拍|Say first what happens and how it is filmed
+err.stageNoPlan|AI 没有排出来。换个说法再试，或者换一个强一点的模型|The AI did not come up with a staging. Say it differently, or use a stronger model
+llm.s.stage|片场排戏|Staging on the 3D stage
+llm.s.stage.h|把一句话变成走位、动作和机位。坐标由软件算，小一点的模型也能用|Turns a line into walking, acting and cameras. The program works out where things are, so a smaller model will do
+fl.also|同时|And also
+fl.also.h|再加一种运镜，两种一起动，比如边绕边推近|A second move at the same time, such as closing in while going round
+fl.also.none|不加|Nothing
+fl.handAll|{n} 个机位各一个镜头|A shot for each of the {n} cameras
+fl.handAll.h|第一个机位交给选中的镜头，其余的依次新建在它后面|The first camera goes to the selected shot, the others become new shots after it
+fl.givenAll|{n} 个机位都交好了|All {n} cameras were given to shots
+fl.act.eat|吃东西|Eats
+fl.retold|这个机位拍不到所有人，提示词换成了只写画面里的人。点「还原」能换回来|This camera does not see everybody, so the prompt now tells only of who is in its picture. "Restore" brings the old one back
+fl.thing.bowl|碗|Bowl
+fl.thing.cup|杯子|Cup
+fl.thing.book|书|Book
+fl.act.taken|视频里的动作|From a video
+fl.take|从视频取来的动作|Taken from videos
+fl.take.new|＋ 从视频里取一段…|＋ Take one from a video…
+fl.take.gone|（素材已经不在了）|(the material is gone)
+fl.take.bad|这段动作读不出来，到「要素提取」重新提取一次灰模|This movement cannot be read; extract the grey body again
+fl.take.on|这段动作长 {s} 秒|This movement takes {s} s
+fl.take.none|先在片场建一个场景，再把动作给里面的人|Set up a stage first, then give the movement to somebody on it
+fl.take.red|红|red
+fl.take.blue|蓝|blue
+fl.take.green|绿|green
+fl.take.yellow|黄|yellow
+fl.said|这是什么动作，比如：跳街舞|What this is, such as: dances hip hop
+fl.said.h|会写进给 H3 的说明，写清楚了动作更准。英文更稳|Goes into the words for H3 and makes the movement clearer. English is safest
+fl.note.gone|{who} 在 {s} 秒的动作素材不在了，现在只是站着|{who}: the movement at {s}s is gone, so they just stand
+fl.note.short|{who} 在 {s} 秒的动作没演完，还差 {n} 秒|{who}: the movement at {s}s is cut short by {n}s
+fl.note.away|{who} 在 {s} 秒的动作会离开落脚点，最远 {n} 米，留意别撞到东西|{who}: the movement at {s}s goes up to {n} m away from the mark; mind what stands there
+el.to.stage|给片场里的人|For somebody on the stage
+el.to.stage.h|片场里的假人照着视频里的动作演，机位随便换|The mannequin on the 3D stage moves like the person in the video; film it from anywhere
+el.to.stage.old|这段灰模里没有动作数据：是旧版提取的，或者人几乎没拍到。旧版的再提取一次就有了|This grey body holds no movement data: an older version made it, or there is hardly anybody in it. If it is an old one, extract it once more
+el.for|给片场的「{n}」取动作：放进视频，剪出要的那一段，开始提取|A movement for "{n}" on the stage: put in a video, cut out the stretch you want, and extract
+fl.tip.way|双击地面：让它接着去那里 · 拖菱形改路线|Double-click the ground to send it on there · drag the diamonds to change the way
+fl.moving|会动|Moves by itself
+fl.goes|去别处|Goes somewhere
+fl.goes.h|车开过、门外有人推车走过、机器人沿路线走|A car that drives past, a cart, a robot on its round
+fl.goes.more|双击地面再加一站；拖地上的菱形改路线。会顺着弯转向|Double-click the ground for one more stop; drag the diamonds to change the way. It turns with the bends
+fl.go|出发|Sets out
+fl.lift|升降|Up or down
+fl.lift.to|到离地|To a height of
+fl.spin|转圈|Turns round
+fl.spin.by|转多少|How far
+fl.spin.h|正数往它的左边转，360 是一整圈|Positive turns to its left; 360 is once round
+fl.when|时间|When
+fl.light|灯光|Light
+fl.light.off|听提示词的|As the prompt says
+fl.light.off.h|走位视频里用平光|The guide video has flat light
+fl.light.on|在这里定|Set it here
+fl.light.on.h|走位视频里打出明暗和影子|The guide video shows light and shadows
+fl.light.dial|从上往下看：拖太阳定方向，越靠中间越高|Seen from above: drag the sun to set the direction; nearer the middle is higher
+fl.light.h|绿色三角是机位。提示词里别写相反的光|The green mark is the camera. Do not ask for other light in the prompt
+fl.light.set|精细场景的光跟着场景走，到「编辑场景」里说一句就能改|In a finely made place the light belongs to the place; say what you want where the place is edited
+fl.light.hard|硬光|Hard
+fl.light.soft|柔光|Soft
+fl.light.warm|暖|Warm
+fl.light.neutral|中性|Neutral
+fl.light.cool|冷|Cool
+pre.walk|走位视频|Guide video
+export.names|在代替的画面上写镜头名和时长|Write name and length of the shot on those
+export.names.h|发给别人看小样时，一眼知道是哪一镜|So that others know which shot they look at
+fl.group.hand|手里拿的|To hold
+fl.thing.bottle|瓶子|Bottle
+fl.thing.phone|手机|Phone
+fl.thing.letter|信|Letter
+fl.thing.flowers|花束|Flowers
+fl.thing.bag|手提包|Handbag
+fl.thing.suitcase|行李箱|Suitcase
+fl.thing.umbrella|伞|Umbrella
+fl.thing.sword|剑|Sword
+fl.held|拿在手里|Put it in a hand
+fl.held.next|再递给别人|Hand it to somebody else
+fl.held.h|跟着这个人的手走；放下时落在手边的桌子上，没有桌子就落在地上|Goes along with the hand; when it is put down it lies on the table beside, or on the ground
+fl.held.by|{n} 拿着|{n} has it
+fl.held.from|拿起|From
+fl.held.until|放下|Until
+fl.held.until.h|空着就一直拿到最后|Empty: to the end
+fl.held.end|最后|the end
+fl.hand.R|右手|Right hand
+fl.hand.L|左手|Left hand
+fl.hand.both|双手|Both hands
+el.to.all|整组给片场（{n} 个人）|All {n} to the stage
+el.to.all.h|几个人一起照着演，互相的站位和对镜头的朝向也照原片。片场里排在前面的人先用上，不够就新加|Everybody at once, standing to one another and to the camera as in the video. Who is on the stage already plays first; missing ones are added
+fl.take.all|{n} 个人都照着演了|All {n} move like in the video

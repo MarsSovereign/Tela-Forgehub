@@ -4,7 +4,7 @@ import { fileKind, splitRef, type Params, type Take } from "./model";
 export const FPS = 24;
 /** Lengths H3 can make: 17k+5 frames. */
 export const framesFor = (seconds: unknown) => 17 * Math.max(1, Math.round((Math.max(0.5, Number(seconds) || 0) * FPS - 5) / 17)) + 5;
-const roundUp = (frames: number) => 17 * Math.max(1, Math.ceil((frames - 5) / 17)) + 5;
+export const roundUp = (frames: number) => 17 * Math.max(1, Math.ceil((frames - 5) / 17)) + 5;
 
 /** `from`: its first frame; `start`: its first new one, the frames before are shared with the window before; `end`: the one after its last. */
 export interface Span { from: number; start: number; end: number }

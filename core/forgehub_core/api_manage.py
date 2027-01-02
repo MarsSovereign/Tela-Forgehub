@@ -20,8 +20,9 @@ OWN_REPO = "MarsSovereign/Tela-Forgehub"
 
 
 def numbers(v: str) -> tuple[int, ...]:
-    m = re.search(r"(\d+)\.(\d+)\.(\d+)", v or "")
-    return tuple(int(n) for n in m.groups()) if m else ()
+    """To compare by. A test version (-alpha, -beta, -beta.2, -rc) comes before the finished one of the same number."""
+    m = re.search(r"(\d+)\.(\d+)\.(\d+)(?:-(alpha|beta|rc)[.-]?(\d*))?", v or "")
+    return (*(int(n) for n in m.groups()[:3]), ("alpha", "beta", "rc", None).index(m[4]), int(m[5] or 0)) if m else ()
 
 
 def newer(a: str, b: str) -> bool:

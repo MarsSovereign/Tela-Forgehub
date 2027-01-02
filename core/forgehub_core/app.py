@@ -68,6 +68,8 @@ from .tools import Desk, ToolError, inside
 from .api_manual import add_manual_routes
 from .api_manage import add_manage_routes
 from .api_elements import add_element_routes
+from .api_floor import add_floor_routes
+from .api_sets import add_set_routes
 from .api_sheet import add_sheet_routes
 from .api_face_motion import add_face_motion_routes
 from .api_images import add_image_routes
@@ -299,15 +301,18 @@ def create_app(data_dir: Path, token: str, webui_recipes: Path | None = None) ->
                 attach(projects, job)
             except (ProjectError, ValueError) as e:
                 job.error = f"saved, but not added to the character: {e}"
-        if job.status == "done" and m.get("shot"):
+        if (job.status == "done" or m.get("so_far")) and m.get("shot"):
             try:
                 pr = projects.get(m["project"])
                 params, info = job.params, probe(job.output)
                 if job.done and info.get("width"):                # put together from parts: as large as they came out
                     params = {**params, "width": info["width"], "height": info["height"]}
                 extra = {k: m[k] for k in ("srcs", "sig", "who", "like", "redo", "trim", "lead", "half", "kept", "snap", "after", "loose") if m.get(k)}
-                if len(job.done) > 1:                         # the parts it was made of, for making one of them again
-                    extra["segs"] = [{**x, **{k: pr.rel(Path(x[k])) for k in ("file", "raw") if x.get(k)}} for x in job.done]
+                if len(job.done) > 1:                         # the parts it was made of, for making one of them again or going on
+                    here = segments.so_far(job.done)
+                    if len(here) < len(job.done):
+                        extra["segs_of"] = len(job.done)
+                    extra["segs"] = [{**x, **{k: pr.rel(Path(x[k])) for k in ("file", "raw") if x.get(k)}} for x in here]
                 if m.get("opens") and "trim" not in extra:
                     first = checks.settled(checks.measure(checks.read(store.settings.resolved_ffmpeg(), job.output, 54, 24))["step"])
                     if first:                             # cut off, not cut out: the trim can be pulled back
@@ -1164,6 +1169,8 @@ def create_app(data_dir: Path, token: str, webui_recipes: Path | None = None) ->
     add_reframe_routes(app, renderer, queue, projects, media=probe, data_dir=data_dir)
     add_element_routes(app, renderer, queue, projects)
     add_sheet_routes(app, renderer, queue, projects)
+    add_set_routes(app, renderer, queue, projects, settings=lambda: store.settings, data_dir=data_dir)
+    add_floor_routes(app, projects, ffmpeg=lambda: store.settings.resolved_ffmpeg(), data_dir=data_dir, tell=queue.broadcast)
     film_done[0] = add_film_routes(app, renderer, queue, projects, programs, settings=lambda: store.settings, media=probe, data_dir=data_dir)
     add_storyboard_routes(app, renderer, queue, projects, media=probe, settings=lambda: store.settings, data_dir=data_dir, allowed=_allowed)
     add_manual_routes(app)

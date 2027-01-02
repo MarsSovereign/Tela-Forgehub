@@ -13,7 +13,7 @@ Models you already have: “⚙ → Models and folders → Add folder”. They a
 
 ## Recipes
 A recipe is a whole set of settings: models, LoRAs, steps, size.
-- Begin with a Starter.
+- Begin with a Starter. To swap one person and keep the background, take the one called “Blurred swap”; with a depth video, take the one called “Depth swap”.
 - When you have found something good, click “Save as recipe”.
 - You can export recipes as files, and “Import ComfyUI” reads the settings of a workflow.
 - One set for the whole project: “Project → Render defaults”.

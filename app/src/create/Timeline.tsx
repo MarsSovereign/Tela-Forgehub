@@ -3,7 +3,7 @@ import { useT, type Key } from "../i18n";
 import type { Core } from "../lib/api";
 import { DRAG, fileUrl, type CardState, type DragItem, type Project, type Route, type Shot, type SoundClip } from "./model";
 import { setDrag, stageName } from "./Left";
-import { FPS, lay, spanOf, totalFrames, TRACKS, type Card } from "./story";
+import { FPS, lay, spanOf, standIn, standsAs, totalFrames, TRACKS, type Card } from "./story";
 import { cutsOf } from "./windows";
 import { Thumb, type MenuItem, type MenuState, useInView } from "./ui";
 
@@ -119,9 +119,9 @@ export function Timeline(p: TimelineApi) {
                   draggable onDragStart={(e) => setDrag(e, { file: k?.file ?? "", kind: "video", name: s.name, shot: s.id, take: k?.id })}
                   onDragOver={(e) => { allow(e); setOver(i); }} onDragLeave={() => setOver(-1)} onDrop={(e) => { e.stopPropagation(); dropOn(e, "pic", c.index); }}
                   onClick={() => p.onShot(s.id)} onContextMenu={(e) => { e.preventDefault(); p.onShot(s.id); p.openMenu({ x: e.clientX, y: e.clientY, title: s.name, items: p.shotMenu(s) }); }}>
-                  {(k || s.board) && <Thumb core={p.core} project={project} file={k?.file ?? s.board!} />}
+                  {(k || standIn(s)) && <Thumb core={p.core} project={project} file={k?.file ?? standIn(s)} />}
                   <span className="clip-name">{s.name}</span>
-                  <span className={`clip-stage ${st}`}>{k ? stageName(t, k) : t(s.board ? "board.title" : s.empty ? "tree.todo.line" : "take.none")}{st === "chain" || st === "changed" || st === "cast" ? ` · ${t(`state.${st}` as Key)}` : ""}{c.speed !== 1 ? ` · ${c.speed}×` : ""}</span>
+                  <span className={`clip-stage ${st}`}>{k ? stageName(t, k) : t(standIn(s) ? standsAs(s) : s.empty ? "tree.todo.line" : "take.none")}{st === "chain" || st === "changed" || st === "cast" ? ` · ${t(`state.${st}` as Key)}` : ""}{c.speed !== 1 ? ` · ${c.speed}×` : ""}</span>
                   {k && !pl && cutsOf(k).filter((f) => f > span[0] && f < span[1]).map((f) => <i key={f} className="win-cut" style={{ left: w((f - span[0]) / c.speed) }} title={t("sw.win.cut")} onClick={(e) => { e.stopPropagation(); p.onSeek(c.start + Math.round((f - span[0]) / c.speed)); }} />)}
                   {k && <><i className="edge l" draggable onDragStart={(e) => { e.preventDefault(); e.stopPropagation(); }} onPointerDown={(e) => pullEdge(e, c, "a")} /><i className="edge r" draggable onDragStart={(e) => { e.preventDefault(); e.stopPropagation(); }} onPointerDown={(e) => pullEdge(e, c, "b")} /></>}
                 </div>

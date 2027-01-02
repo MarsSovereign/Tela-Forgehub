@@ -134,6 +134,10 @@ def test_extract_then_import(desk):
     told = []
     mp.setattr(c.app.state.queue, "on_finished", lambda status, waiting: told.append(status))
     found = wait(c, c.post(f"{P}/people", json={"file": str(clip), "at": 1}).json()["job"]["id"])["meta"]["result"]
+    for _ in range(100):                                       # the job is done a moment before that is told
+        if told:
+            break
+        time.sleep(.02)
     assert told == [""]                                                                                # no notice, and no switching off after it
     assert len(found["people"]) == 1 and found["at"] == 1 and c.post(f"{P}/people", json={"file": str(clip), "at": 1}).json()["result"] == found
     cut = wait(c, c.post(f"{P}/cutout", json={"file": str(clip), "back": "white"}).json()["job"]["id"])["meta"]["result"]

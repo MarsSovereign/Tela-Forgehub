@@ -132,7 +132,8 @@ def _project(d: Desk, a: dict) -> dict:
     return {"id": pr.id, "name": pr.data["name"], "folder": str(pr.folder), "scene": scene.get("name"), **{k: SH.of(pr.data, scene)[k] for k in ("style", "wish", "avoid")}, "route": {"id": r["id"], "name": r["name"]},
             "routes": [{"id": x["id"], "name": x["name"], "scene": next((s["name"] for s in pr.data["scenes"] if s["id"] == x["scene"]), ""), "shots": len(x["ids"]), "without_version": sum(not pr.data["shots"][i]["takes"] for i in x["ids"])} for x in pr.data["routes"]], "shots": out,
             "characters": [{"id": c["id"], "name": c["name"], "kind": c.get("kind") or "character", "desc": c.get("desc", ""), "refs": c.get("refs"), "views": sorted(c.get("looks") or {}), "voice": c.get("voice_id") or ("recording" if c.get("voice") else "")} for c in pr.data["characters"]], "sounds": r.get("sounds") or [],
-            "films": [{k: f[k] for k in ("id", "name", "kind", "song", "route")} for f in pr.data.get("films") or []]}
+            "films": [{k: f[k] for k in ("id", "name", "kind", "song", "route")} for f in pr.data.get("films") or []],
+            "places_3d": [{"id": s["id"], "name": s["name"], "character": next((c["name"] for c in pr.data["characters"] if c.get("set") == s["id"]), ""), "sides": [v["name"] for v in s["views"]], "wanted": s["said"], "things": [t["id"] for t in s["spec"].get("things") or []], "pictures": [v["file"] for v in s["views"]]} for s in pr.data.get("sets") or []]}
 
 
 def _assets(d: Desk, a: dict) -> list:
@@ -319,6 +320,34 @@ def _make_character(d: Desk, a: dict) -> Any:
     return {"jobs": [j["id"] for j in d.call("POST", f"/api/projects/{pr.id}/characters/{c['id']}/make", body)]}
 
 
+def _place(d: Desk, a: dict) -> Any:
+    pr, _ = d.data(a)
+    want = str(a.get("place") or "").strip()
+    known = [c for c in pr.data["characters"] if c.get("kind") == "place"]
+    place = next((c for c in known if want.lstrip("@") in (c["id"], c["name"])), None) if want else None
+    old = next((s for s in pr.data.get("sets") or [] if want and (place.get("set") == s["id"] if place else want in (s["id"], s["name"]))), None)
+    if want and not old and not place:
+        raise ToolError(f"no such place: {want}. There is: {', '.join(c['name'] for c in known) or 'none'}")
+    at = f"/api/projects/{pr.id}/sets" + (f"/{old['id']}" if old else "")
+    if a.get("photos"):
+        if not old:
+            raise ToolError("photos needs the place they are of")
+        return {"jobs": [d.call("POST", f"{at}/photos", {})["id"]], "place": old["id"]}
+    body = {"say": str(a.get("say") or "")}
+    if not old:
+        body["picture"] = str(a.get("picture") or next(iter((place or {}).get("refs") or []), ""))
+        if place:
+            body |= {"place": place["id"], "name": place["name"], "say": body["say"] or place["desc"]}
+    got = d.call("POST", f"{at}/change" if old else at, body)
+    return {"jobs": [got["job"]["id"]], "place": got["set"]}
+
+
+def _stage(film: bool) -> Callable:
+    def go(d: Desk, a: dict) -> Any:
+        return d.call("POST", f"/api/projects/{d.pid(a)}/stage/ask", {"shot": d.shot(a), "wish": str(a.get("say") or ""), "layout": str(a.get("layout") or ""), "film": film})
+    return go
+
+
 def _dialogue(d: Desk, a: dict) -> Any:
     return {"jobs": [j["id"] for j in d.call("POST", f"/api/projects/{d.pid(a)}/audio/speak", {"params": {"text": a["lines"], "voice": a.get("voice") or "", "dialogue": True, "cast": a.get("cast") or {}}})]}
 
@@ -402,6 +431,12 @@ TOOLS: dict[str, Tool] = {t.name: t for t in (
          {**P, "character": ("string!", "name or id"), "name": ("string", "new name"), **PERSON}),
     Tool("make_character", "heavy", "Draws a character from its description and designs its voice; the results become its references by themselves.", _make_character,
          {**P, "character": ("string!", "name or id"), "views": ("list[string]", "four: head and three full figures in one picture, what a render needs | face | body | sheet | moods; a place: wide | reverse; a prop: item | angles"), "voice": ("boolean", "needs its voice and line"), "settings": ("object", "picture settings; without: those of the project's last picture")}),
+    Tool("build_place", "heavy", "Builds a place in 3D with real furniture and light, out of a description or a picture, and takes pictures of it from several sides; or changes one that is there. It looks the same from every camera. Needs Blender.", _place,
+         {**S, "say": ("string", "what the place is like, or what is to change"), "place": ("string", "a place that is there, by name or id: one that is only a picture so far gets its 3D form, one that has it is changed"), "picture": ("string", "a picture of the project that shows the place"), "photos": ("boolean", "only take large pictures of one that is there, for use as references")}),
+    Tool("stage_shot", "edit", "Stages a shot in 3D, in the place its prompt names: who walks where and does what, and what the camera does. Say it in one or two plain sentences; say it again to change it. For moves of people or camera that words alone do not get right. Returns what was staged and what may be wrong. The program's window has to be open with the project.", _stage(False),
+         {**S, "shot": ("string!", "id, name or number"), "say": ("string", "what happens and how it is filmed, or what is to change; empty: what the shot's prompt says"), "layout": ("string", "only for a place that is a picture so far: room | bedroom | office | classroom | cafe | corridor | alley | street | stall | empty, whichever is nearest")}),
+    Tool("film_stage", "heavy", "Films the staged performance of a shot and gives it to the shot as its guide, with the explanation in its prompt; of several cameras each gets a shot of its own after it. If something else is staged than the shot's own words tell, change those with update_shot first, or the two contradict each other. Look at what stage_shot returned first. Renders no shot.", _stage(True),
+         {**S, "shot": ("string!", "id, name or number")}),
     Tool("render_shots", "heavy", "Renders shots: the ones named, or those without a fitting version.", _render, {**S, "shots": ("list[string]", ""), "all": ("boolean", "every shot again"), "stage": ("string", "draft | final"), "scale": ("number", "smaller than the shot is set, for drafts: 0.5 is half as wide and high"),
          "voices_first": ("boolean", "the characters' lines are spoken in their own voices first and drive the shots"), "music": ("boolean", "afterwards an instrumental for the whole film, on its music track")}),
     Tool("draw_stills", "heavy", "One picture of each shot's opening, far quicker than video: to judge framing and looks before rendering. Without shots: those that have none yet.", _stills,

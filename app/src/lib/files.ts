@@ -2,7 +2,7 @@
 import { open, save } from "@tauri-apps/plugin-dialog";
 import { openUrl, revealItemInDir } from "@tauri-apps/plugin-opener";
 
-export type PickKind = "image" | "video" | "audio" | "media" | "zip" | "text";
+export type PickKind = "image" | "video" | "audio" | "media" | "zip" | "text" | "model";
 
 const MORE = { image: ["bmp", "tif", "tiff", "avif", "heic", "jfif"], video: ["m4v", "avi", "wmv", "flv", "ts", "mts", "mpg", "mpeg", "3gp", "gif"], audio: ["aac", "opus", "wma", "aiff", "amr"] };      // turned into the ones above on their way in
 const FILTERS: Record<PickKind, { name: string; extensions: string[] }[]> = {
@@ -10,6 +10,7 @@ const FILTERS: Record<PickKind, { name: string; extensions: string[] }[]> = {
   video: [{ name: "Video", extensions: ["mp4", "mov", "mkv", "webm", ...MORE.video] }],
   audio: [{ name: "Audio", extensions: ["wav", "mp3", "flac", "m4a", "ogg", ...MORE.audio] }],
   text: [{ name: "Skill", extensions: ["md", "markdown", "txt"] }],
+  model: [{ name: "3D", extensions: ["blend", "glb", "gltf", "fbx", "obj"] }],
   zip: [{ name: "Zip", extensions: ["zip"] }],
   media: [{ name: "Media", extensions: ["png", "jpg", "jpeg", "webp", "mp4", "mov", "mkv", "webm", "wav", "mp3", "flac", "m4a", "ogg", ...MORE.image, ...MORE.video, ...MORE.audio] }],
 };

@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import re
+import shutil
 import tempfile
 from pathlib import Path
 from typing import Callable
@@ -16,7 +17,7 @@ from .engines.compile_upscale import compile_upscale, out_ext
 from .engines.compile_video import budget_arg, is_audio, is_video, parse_ref
 from .engines.params import ImageParams, UpscaleParams
 from .jobs import Job, JobQueue
-from .projects import ProjectStore, slug
+from .projects import ProjectStore, new_id, slug
 from .render_jobs import NotReady, Renderer, batch_seeds
 from .writer.ideogram import magic_prompt, past_edges
 
@@ -157,7 +158,9 @@ def add_image_routes(app: FastAPI, renderer: Renderer, queue: JobQueue, projects
             c = next((x for x in projects.get(pid).data["characters"] if x["id"] == cid), None)
             if c is None:
                 raise HTTPException(404, "no such character")
-            kept = shelf.save(c, full(pid))
+            pr = projects.get(pid)
+            s = next((x for x in pr.data.get("sets") or [] if x["id"] == c.get("set") and x["built"]), None)
+            kept = shelf.save(c, full(pid), (s, pr.folder / "sets" / s["id"]) if s else None)
             projects.apply(pid, "update_character", {"id": cid, "shelf": kept["id"]}, undoable=False)
         return shelf.list()
 
@@ -178,13 +181,20 @@ def add_image_routes(app: FastAPI, renderer: Renderer, queue: JobQueue, projects
             fields["main"] = [here_as[f] for f in c.get("main") or [] if f in here_as]
             fields["refmods"] = [{**m, **({"of": [here_as.get(f, f) for f in m["of"]]} if m.get("of") else {})} for m in c["refmods"]]
             here = next((x for x in pr.data["characters"] if x.get("shelf") == c["id"]), None)
+            built = {}
+            if c.get("set"):                                      # a folder of its own: what the project has of it stays for undo
+                sid = new_id("s3")
+                shutil.copytree(Path(c["folder"]) / "set", pr.folder / "sets" / sid)
+                old = re.compile(r"^sets/[^/]+/")
+                moved = lambda x: old.sub(f"sets/{sid}/", x) if isinstance(x, str) else {k: moved(v) for k, v in x.items()} if isinstance(x, dict) else [moved(v) for v in x] if isinstance(x, list) else x      # noqa: E731
+                built = {"set": {"id": sid, **moved(c["set"])}}
             if here:
-                projects.apply(pid, "update_character", {"id": here["id"], **fields})
+                projects.apply(pid, "take_place" if built else "update_character", {"id": here["id"], **fields, **built})
                 return {"id": here["id"]}
             name, n = c["name"], 2
             while any(x["name"] == name for x in pr.data["characters"]):
                 name, n = f"{c['name']}{n}", n + 1
-            return {"id": projects.apply(pid, "add_character", {"name": name, **fields})}
+            return {"id": projects.apply(pid, "take_place" if built else "add_character", {"name": name, **fields, **built})}
 
     @app.delete("/api/characters/{sid}")
     def unshelve(sid: str):

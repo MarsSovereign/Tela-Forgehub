@@ -122,6 +122,8 @@ class VideoShared(Common, LatentUpscaler, ControlNet, Speed):
 
 class Relay(_Base):
     """Two passes at one size: the first makes the early steps, the second goes on from there with its own LoRAs and sampling."""
+    brief_ref: str = ""                     # one of the reference videos: only the first steps see it. It settles where things are and how they move; what they look like is made without it
+    brief_steps: int = 0                    # how many steps that is; 0: half of them
     relay: bool = False
     relay_at: int = 0                       # steps of the first pass; 0: half of them
     relay_loras: list[dict[str, Any]] | None = None        # None: the same as the first pass
@@ -172,6 +174,7 @@ class Parts(_Base):
     seg_seconds: float = 5.0                # fixed: how long a part is; cuts: how long at most
     seg_carry: int = 22                     # frames a part takes over from the one before
     seg_level: bool = True
+    seg_review: bool = False                # one part, then it waits to be looked at
 
 
 class VideoParams(VideoShared, PromptInpaint, Relay, Reframe, Parts):
@@ -185,6 +188,7 @@ class VideoParams(VideoShared, PromptInpaint, Relay, Reframe, Parts):
     ref_mask: str = ""
     ref_trims: dict[str, list[float | None]] = {}    # {reference file: [from, to] seconds}: only that part is used
     material: dict[str, dict[str, Any]] = {}         # {file: what the user says about it}, see material.py
+    place_views: dict[str, list[str]] = {}           # {place: the sides of it the shot is given}, see places.py
     explain: bool = True                    # what is said about the material goes into the prompt
     audio_start: float = 0.0                # the chosen sound file plays from this second of it
     extend_clip: str = ""
@@ -229,6 +233,7 @@ class ImageParams(Common, PromptInpaint, LatentUpscaler, Speed):
     source_mp: str = "source"                # with aspect "source": how large; "source": exactly as the picture is
     size: str = ""
     ref_images: list[str] = Field(default_factory=list)
+    place_views: dict[str, list[str]] = {}
     denoise: float = 0.75
     sampler: str = "auto"
     steps: int = 0
@@ -238,13 +243,19 @@ class ImageParams(Common, PromptInpaint, LatentUpscaler, Speed):
 class SwapParams(VideoShared, Parts):
     spark_mode: str = "auto"                # auto | on | off; auto is on
     swap_engine: str = "ref2va"             # ref2va | viggle_swap | viggle_edit
-    motion: str = ""                        # ref2va, what the movement is taken from: "" the clip | grey | depth (beside the clip) | lora, see engines/motion.py
-    motion_video: str = ""                  # grey, depth: that video
+    motion: str = ""                        # ref2va, what the movement is taken from: "" the clip | grey | depth (beside the clip) | lora | swap (the clip with whoever is replaced blurred), see engines/motion.py
+    motion_video: str = ""                  # grey, depth: that video; swap: white where the person is who is replaced
     motion_clip: str = ""                   # depth: the clip with nothing but the people in it, in place of the clip
     motion_from: float = 0.0                # the second of the clip at which those two begin
     motion_colors: list[str] = Field(default_factory=list)      # grey with several people: the colour of the body each one takes, as they are listed; "" goes by the place
     motion_lora: str = ""                   # lora: "" the first one that is found
     motion_strength: float = 1.0
+    motion_cut: str = ""                    # swap: what that video shows, person | head; "" when it was made elsewhere
+    motion_role: str = ""                   # swap: the new character cut out on grey, and the picture that was made from
+    motion_role_of: str = ""
+    swap_scope: str = "outfit"              # swap: outfit (the whole person as in the picture) | body (the clip's clothes, redrawn) | head (nothing but face and hair)
+    swap_wear: str = ""                     # swap: the clothes in words, of the picture or of the clip; one text for each part, as in a prompt
+    swap_match: bool = True                 # swap: light and colours as in the clip
     pins: str = ""
     keyframe_until: float = 0.9
     use_codecopsd: bool = False

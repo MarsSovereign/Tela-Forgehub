@@ -6,6 +6,8 @@
 |---|---|---|
 | Words only, first or last frame, goes on from a shot | FL2VA | the one for "Text & frames" |
 | `@name` with pictures, references, voices | Ref2VA | the one for "References" |
+| Swapping one person, same background | Ref2VA | "Blurred swap": the closest. The user chooses what is replaced (person + clothes, person with the same clothes, head only) and has to click "Outline who is replaced" first. Face and hair go under "New character", the clothes in the box above |
+| Swapping people with a depth video | Ref2VA | "Depth swap": small first, then 2 steps that enlarge and mend faces |
 
 - The LoRA for speed must be of the same kind (fl2va or ref2va in its name). A wrong pair gives mush, or ignores the prompt.
 - A project where characters appear takes the Ref2VA recipe for **all** shots; it can do the others too. Mixed models look different from shot to shot.

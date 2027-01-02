@@ -10,6 +10,7 @@ Look for what you want to do. Every page has the steps first, then tips and thin
 - [Write a shot](shot.md): prompt, references, length, draft and final
 - [Keep the same person in every shot](characters.md): characters, places, objects and character sheets
 - [Join shots](joining.md): going on from a shot, trying versions, long films that keep their look
+- [3D stage](stage.md): block people and cameras in 3D first
 - [A whole film from a script or a song](whole-film.md): splitting a script, storyboard stills, auto film
 - [Finish and export](finishing.md): cutting, repairs, subtitles, music, export
 

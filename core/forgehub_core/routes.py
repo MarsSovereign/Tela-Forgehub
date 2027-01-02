@@ -19,6 +19,7 @@ import re
 from typing import Any
 
 from . import material as M
+from . import places as PL
 from . import shared as SH
 from .characters import drawn, outdated
 from .engines import windows as W
@@ -29,8 +30,8 @@ JOIN0 = {"head": 0, "tail": 0, "redraw": 0.0, "redraw_tail": 0.0}
 # What a shot says and shows: never copied to a shot that follows it, never taken from the scene.
 CONTENT = {"prompt", "ref_image", "ref_items", "refmods", "first_frame", "last_frame", "mid_frames", "face_motion", "canvas_path", "mask_path", "dub_video", "dub_voices", "dub_out", "stop_after", "extend_clip",
            "extend_frames", "extend_at", "extend_no_audio", "extend_soft", "extend_join", "audio_file", "audio_mode", "audio_start", "audio_lock_start", "audio_lock_end", "control_media", "seed", "video_submode",
-           "guide_video", "material", "explain", "motion_video", "motion_clip", "motion_from", "motion_colors", "role_image", "extra_ref_images", "extra_ref_roles", "swap_people", "ref_mask", "custom_prompt", "role_desc", "target_desc",
-           "swap_scene_note", "pins", "seconds", "window_mode", "ref_trims", "shared_trims", "guide_in", "guide_out", "seg_mode", "seg_cuts", "seg_scenes", "batch_count", "kind", "rf_tool", "rf_src", "rf_start", "rf_aspect", "rf_x", "rf_y", "rf_scale", "rf_regions", "rf_act", "rf_first"}
+           "guide_video", "material", "explain", "brief_ref", "motion_video", "motion_clip", "motion_from", "motion_colors", "motion_cut", "motion_role", "motion_role_of", "swap_wear", "role_image", "extra_ref_images", "extra_ref_roles", "swap_people", "ref_mask", "custom_prompt", "role_desc", "target_desc",
+           "swap_scene_note", "pins", "seconds", "window_mode", "place_views", "ref_trims", "shared_trims", "guide_in", "guide_out", "seg_mode", "seg_cuts", "seg_scenes", "batch_count", "kind", "rf_tool", "rf_src", "rf_start", "rf_aspect", "rf_x", "rf_y", "rf_scale", "rf_regions", "rf_act", "rf_first"}
 MADE = ("take_clip",)
 
 
@@ -292,7 +293,7 @@ def states(data: dict, route: dict) -> dict[str, str]:
         need = {(x["take"], x["dir"], x["at"], x["ctx"]) for x in neighbours(data, route, i, js)}
         p = params_of(data, route, sid)
         out[sid] = "chain" if need - had else "changed" if t.get("sig") and t["sig"] != signature(p) else \
-            "cast" if t.get("who") and outdated(t["who"], M.said_names(p, data.get("characters") or []), data.get("characters") or []) else "ok"
+            "cast" if t.get("who") and outdated(t["who"], M.said_names(p, data.get("characters") or []), PL.people(data, p.get("place_views"))) else "ok"
     return out
 
 
@@ -301,11 +302,12 @@ def old_stills(data: dict, route: dict) -> list[str]:
     files = {data["shots"][s].get("board") for s in route["ids"]} - {None, ""}
     if not files:
         return []
-    made, people = {a["file"]: a["drawn"] for a in data["assets"] if a.get("drawn") and a["file"] in files}, data.get("characters") or []
+    made = {a["file"]: a["drawn"] for a in data["assets"] if a.get("drawn") and a["file"] in files}
     out = []
     for sid in route["ids"]:
         if had := made.get(data["shots"][sid].get("board")):
-            text = str(params_of(data, route, sid).get("prompt") or "")
+            p = params_of(data, route, sid)
+            text, people = str(p.get("prompt") or ""), PL.people(data, p.get("place_views"))
             if had["text"] != drawn(text, people)["text"] or outdated(had["who"], text, people):
                 out.append(sid)
     return out

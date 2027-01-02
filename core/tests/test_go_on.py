@@ -217,3 +217,23 @@ def test_exact_seconds_and_names_of_the_files(tmp_path):
         for again in (False, True):                          # 107 frames are made, 96 stay; the same when it is tried again
             job = job.remake() if again else app.state.renderer.shot_job(pr.id, sid, {"confirmed": True, "route": route})
             assert job.meta["trim"] == {"in": 0, "out": 4.0} and after(job.command, "--frames") == ["107"] and job.params["seconds"] == 4
+
+
+GUIDED = """The place is the one in <Picture 1>. <Video 1> was filmed there and is the staging guide. Its camera path is followed exactly.
+The blue mannequin is Ann. Ann is a real human being. No mannequin is seen anywhere.
+The camera moves closer.
+
+She eats. <Video 2> is her dance."""
+
+
+def test_a_guide_for_the_first_steps_only(tmp_path):
+    more = {"video_submode": "multiref", "ref_items": ["p.png", "g.mp4", "d.mp4"], "brief_ref": "g.mp4", "prompt": GUIDED, "sampler": "lcm", "lora": "a.safetensors"}
+    x = plan_of(tmp_path, confirmed=True, steps=6, **more)
+    one, two = x["command"], x["stage2"]
+    assert after(one, "--stop-after-step") == after(two, "--resume-step") == ["3"] and len(after(one, "--ref")) == 3 and [r.split(":")[0] for r in after(two, "--ref")] == ["p.png", "d.mp4"]
+    first, later = (Path(after(c, "--prompt")[0].lstrip("@")).read_text(encoding="utf-8") for c in (one, two))
+    assert first == GUIDED and "mannequin" not in later and "<Video 1> is her dance" in later and "Ann is a real human being." in later and "The place is the one in <Picture 1>." in later and "The camera moves closer." in later
+    assert after(one, "--lora") == after(two, "--lora") and after(one, "--seed") == after(two, "--seed")
+    assert after(plan_of(tmp_path, confirmed=True, steps=6, brief_steps=2, **more)["stage2"], "--resume-step") == ["2"]
+    for whole in ({"brief_ref": ""}, {"latent_upscaler": "same_size"}, {"brief_ref": "gone.mp4"}):                      # where the steps cannot be divided, all of them see it
+        assert "--stop-after-step" not in plan_of(tmp_path, confirmed=True, steps=6, **{**more, **whole})["command"]

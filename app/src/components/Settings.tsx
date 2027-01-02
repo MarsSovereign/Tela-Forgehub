@@ -208,6 +208,9 @@ function Paths({ s, set, st, sys, rescan, fail }: PageProps & { rescan: () => Pr
     <Row label={t("set.ffmpeg")} wide>
       <PathField value={s.ffmpeg} placeholder={t("set.ffmpeg.ph")} onSave={(v) => set({ ffmpeg: v })} note={st ? (st.ffmpeg.path ? `✓ ${st.ffmpeg.version} · ${st.ffmpeg.path}` : t("set.missing")) : ""} bad={!!st && !st.ffmpeg.path} />
     </Row>
+    <Row label={t("set.blender")} help={t("set.blender.h")} wide>
+      <PathField value={s.blender} placeholder="blender.exe" onSave={(v) => set({ blender: v })} note={s.blender ? s.blender : t("set.missing")} />
+    </Row>
   </>;
 }
 

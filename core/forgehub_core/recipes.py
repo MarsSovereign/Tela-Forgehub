@@ -82,7 +82,7 @@ def from_webui_recipe(r: dict) -> dict:
     return out
 
 
-CONTENT = {"prompt", "prompt_neg", "seed", "ref_image", "ref_items", "first_frame", "last_frame", "mid_frames", "material", "explain", "face_motion", "canvas_path", "mask_path", "dub_video", "dub_voices", "dub_out", "stop_after", "ref_mask",
+CONTENT = {"prompt", "prompt_neg", "seed", "ref_image", "ref_items", "first_frame", "last_frame", "mid_frames", "material", "explain", "brief_ref", "face_motion", "canvas_path", "mask_path", "dub_video", "dub_voices", "dub_out", "stop_after", "ref_mask",
            "audio_file", "control_media", "extend_clip", "extend_frames", "extend_at", "extend_no_audio", "extend_soft", "extend_join", "window_mode", "shots", "video_submode", "out_name", "batch_count", "seconds"}
 
 STILL = {"image_submode", "ref_images", "outpaint", "box_edit", "layout_boxes", "refmods"}          # what belongs to one picture
@@ -155,6 +155,9 @@ STARTERS = (
     ("入门 Starter · 参考图、角色 References · Pika 6", ("minimax-h3-ref2va-nvfp4.safetensors", "Minimax-h3_Singularity_ref2va_Pruned_v1.3_int8.safetensors", "minimax_h3_ref2va_pruned_int8_convrot.safetensors",
                                                 "minimax-h3-ref2va-int4.safetensors"), "pika_h3_flex_ref2va_v1_bf16.safetensors"),
 )
+# The same with a short second pass, for a swap that goes by a depth video: the first small, the second only mends faces and detail.
+DEPTH = ("推荐 · 深度换人 Depth swap · Pika 6 + 2", STARTERS[1][1], STARTERS[1][2], "minimax_h3_latent_upscaler_3d_conv_v1_bf16.safetensors")
+BLURRED = ("推荐 · 打码换人 Blurred swap · Pika 6 + 2", *DEPTH[1:])
 PIKA6 = "1,0.972973,0.923077,0.8,0.571429,0.333333,0"
 
 
@@ -167,6 +170,11 @@ def starters(here: set[str]) -> list[dict]:
         out.append({"name": name, "source": "builtin", "fields": {"checkpoint": main, "lora": by_file.get(lora.lower(), lora), "lora_strength": 1.0, "lora_mode": "auto", "lora_enabled": True, "lora_when": [], "lora_blocks": "",
                                                                   "lora2": "", "extra_loras": [], "dwd_adapter": "", "sampler": "lcm", "steps": 6, "scheduler_preset": "pika6", "knots": PIKA6, "cfg": 1.0, "shift": "",
                                                                   "latent_upscaler": "off", "spectral": "off", "step_cache": "off", "spark_mode": "on", "stop_after": 0, "relay": False}})
+    bigger, first = DEPTH[3], out[1]["fields"]
+    for name, way in ((BLURRED[0], "swap"), (DEPTH[0], "depth")):
+        out.append({"name": name, "source": "builtin", "fields": {**first, "swap_engine": "ref2va", "motion": way, "latent_upscaler": by_file.get(bigger.lower(), bigger), "latent_upscaler_mode": "refine",
+                                                                  "latent_upscaler_ratio": .68, "latent_upscaler_denoise": .571, "latent_upscaler_steps": 2, "latent_upscaler_sampler": "lcm", "latent_upscaler_checkpoint": "",
+                                                                  "latent_upscaler_loras": None}})
     return out
 
 

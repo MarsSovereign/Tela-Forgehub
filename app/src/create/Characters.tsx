@@ -3,6 +3,8 @@ import { useT, type Key } from "../i18n";
 import { ApiError, type Core, type Job, type ModelIndex } from "../lib/api";
 import { checkpointNames, fileKind, joinRef, mainOf, splitRef, type Character, type Params, type Project } from "./model";
 import { Slot, SlotScope, moved, useOrder } from "./ShotForm";
+import { askSet, buildingOf, PlaceGrade, PlaceMake } from "./PlaceMake";
+import { coverOf, OFTEN, usedIn } from "./places";
 import { Modal, NumBox, Pick, Tabs, Thumb, type MenuItem, type MenuState, sure } from "./ui";
 
 export interface Kept { id: string; name: string; desc: string; refs: string[]; voice: string; folder: string }
@@ -30,8 +32,8 @@ export function CharacterTab({ core, project, jobs, open, openMenu, menu, fail, 
     <div className="pbody">
       {!people.length && <div className="hint">{t("char.none")}</div>}
       {KINDS.map((k) => [k, people.filter((c) => (c.kind ?? "") === k)] as const).filter(([, l]) => l.length).map(([k, l]) => <div key={k}>{people.some((c) => c.kind) && <div className="scene-head">{t(`char.k.${k || "person"}` as Key)}</div>}{l.map((c) => <div key={c.id} className="take row" onClick={() => open(c)} onContextMenu={(e) => ctx(e, `@${c.name}`, menu(c))}>
-        <Thumb core={core} project={project} file={c.refs[0] ?? ""} name={c.name} />
-        <div style={{ minWidth: 0 }}><div>@{c.name}{c.voice ? " ♪" : ""}{shelf.some((k) => k.id === c.shelf) ? " ◆" : ""}</div><div className="dim clip1">{makingOf(jobs, project.id, c.id).length ? t("char.left", { n: makingOf(jobs, project.id, c.id).length }) : c.desc || t("char.noDesc")}</div></div>
+        <Thumb core={core} project={project} file={coverOf(project, c)} name={c.name} />
+        <div style={{ minWidth: 0 }}><div>@{c.name}{c.voice ? " ♪" : ""}{shelf.some((k) => k.id === c.shelf) ? " ◆" : ""}</div><div className="dim clip1">{makingOf(jobs, project.id, c.id).length ? t("char.left", { n: makingOf(jobs, project.id, c.id).length }) : buildingOf(jobs, project.id, c.set) ? t("pl.making") : c.kind === "place" && usedIn(project, c) ? `${t("pl.used", { n: usedIn(project, c) })}${!c.grade && usedIn(project, c) >= OFTEN ? ` · ${t("pl.often")}` : ""}` : c.desc || t("char.noDesc")}</div></div>
       </div>)}</div>)}
       {others.length > 0 && <div className="scene-head">{t("char.shelf")}</div>}
       {others.map((k) => <div key={k.id} className="take row" onContextMenu={(e) => ctx(e, k.name, [{ label: t("char.take"), on: () => bring(k) }, "-", { label: t("char.unshelve"), help: t("char.unshelve.h"), danger: true, on: async () => { if (await sure(t("char.unshelveAsk", { n: k.name }))) core.req<Kept[]>("DELETE", `/api/characters/${k.id}`).then(setShelf).catch(fail); } }])}>
@@ -45,8 +47,8 @@ export function CharacterTab({ core, project, jobs, open, openMenu, menu, fail, 
 /** Jobs that are making something for a character right now. */
 export const makingOf = (jobs: Job[], pid: string, cid: string) => jobs.filter((j) => (j.status === "queued" || j.status === "running") && j.meta?.project === pid && j.meta?.character?.id === cid);
 
-export function CharacterDialog({ core, project, models, jobs, image, setImage, look, value, files, op, onClose, onRefmod, onDelete, fail, say }: {
-  core: Core; project: Project; models: ModelIndex | null; jobs: Job[]; image: Params; setImage: (p: Params) => void; look: string; value: Partial<Character>; files: Files; op: Op; onClose: () => void; onRefmod: (c: Character) => void; onDelete: (c: Character) => void;
+export function CharacterDialog({ core, project, models, jobs, image, setImage, look, value, files, op, reload, openSettings, onClose, onRefmod, onDelete, fail, say }: {
+  core: Core; project: Project; models: ModelIndex | null; jobs: Job[]; image: Params; setImage: (p: Params) => void; look: string; value: Partial<Character>; files: Files; op: Op; reload: () => Promise<unknown>; openSettings: () => void; onClose: () => void; onRefmod: (c: Character) => void; onDelete: (c: Character) => void;
   fail: (e: unknown) => void; say: (m: string, bad?: boolean) => void;
 }) {
   const t = useT();
@@ -68,7 +70,7 @@ export function CharacterDialog({ core, project, models, jobs, image, setImage, 
       const swap = new Map(Object.entries(was.looks ?? {}).filter(([v, f]) => stored.looks?.[v] && stored.looks[v] !== f).map(([v, f]) => [f, stored.looks![v]]));
       const refs = y.refs.map((r) => swap.get(r) ?? r), main = y.main?.map((r) => swap.get(r) ?? r), more = stored.refs.filter((r) => !was.refs.includes(r) && !refs.includes(r));
       const first = more.filter((r) => r === stored.looks?.[VIEWS[c.kind ?? ""][0]]);
-      return { ...y, refs: [...first, ...refs, ...more.filter((r) => !first.includes(r))].slice(0, 8), main, looks: stored.looks, refmods: [...y.refmods.map((m) => { const n = stored.refmods.find((x) => x.file === m.file && x.of); return n ? { ...m, of: n.of } : m; }), ...stored.refmods.filter((n) => n.of && !y.refmods.some((m) => m.file === n.file) && !was.refmods.some((m) => m.file === n.file))], ...(stored.voice !== was.voice ? { voice: stored.voice, voice_id: stored.voice_id } : {}) };
+      return { ...y, name: y.name === was.name ? stored.name : y.name, desc: y.desc === was.desc ? stored.desc : y.desc, set: stored.set, ...(stored.set && stored.set !== was.set ? { grade: stored.grade } : {}), refs: [...first, ...refs, ...more.filter((r) => !first.includes(r))].slice(0, 8), main, looks: stored.looks, refmods: [...y.refmods.map((m) => { const n = stored.refmods.find((x) => x.file === m.file && x.of); return n ? { ...m, of: n.of } : m; }), ...stored.refmods.filter((n) => n.of && !y.refmods.some((m) => m.file === n.file) && !was.refmods.some((m) => m.file === n.file))], ...(stored.voice !== was.voice ? { voice: stored.voice, voice_id: stored.voice_id } : {}) };
     });
   }, [stored]);
   /** Says what is missing and marks it; nothing is greyed out beforehand. */
@@ -111,7 +113,7 @@ export function CharacterDialog({ core, project, models, jobs, image, setImage, 
     } catch (e) { fail(e); return null; } finally { setBusy(""); }
   };
   const store = async (x: Character): Promise<Character | null> => {
-    const { id, looks: _l, shelf: _s, ...rest } = x;
+    const { id, looks: _l, shelf: _s, set: _3, ...rest } = x;          // these are the program's
     const fields = { ...rest, name: x.name.trim(), desc: x.desc.trim() };
     const made = await op(id ? "update_character" : "add_character", id ? { id, ...fields } : fields);
     if (made === undefined) return null;                        // refused, for instance a name that is taken
@@ -135,11 +137,23 @@ export function CharacterDialog({ core, project, models, jobs, image, setImage, 
     }
   };
   const going = makingOf(jobs, project.id, c.id), at = (v: string) => going.find((j) => j.meta?.character?.view === v);
+  const fine = kind === "place" && c.grade === "fine", built = fine && (project.sets ?? []).some((s) => s.id === c.set && s.built);
   const main = mainOf(c), first = views[0], bring = c.bring ?? "refs";
+  /** The place becomes a 3D set: out of its description and its first picture, or the user's own model. */
+  const build = async (x: Character = c, path = "") => {
+    if (buildingOf(jobs, project.id, x.set)) return say(t("char.busy.h"));
+    const k = await store({ ...x, grade: "fine" });
+    if (!k) return;
+    try {
+      await askSet(core, project.id, path ? "/open" : "", path ? { path, place: k.id, name: k.name } : { say: [...new Set([x.idea?.trim(), x.desc.trim()])].filter(Boolean).join("\n"), picture: x.refs[0] ?? "", place: k.id, name: k.name });
+      await reload(); say(t(path ? "fl.set.opening" : "fl.set.going"));
+    } catch (e) { fail(e); }
+  };
   /** One press: what is empty is written, the picture that shows the most is drawn, and with `speaks` a voice is made. */
   const all = async () => {
     if (busy || going.length) return say(t("char.busy.h"));
-    if (need("idea", "image")) return;
+    if (need("idea", ...(fine ? [] : ["image"]))) return;
+    if (fine) { if (built) return say(t("char.allThere")); const x = c.name.trim() && c.desc.trim() ? c : await invent(false); return void (x && build(x)); }
     const voice = !kind && speaks, draw = !c.refs.includes(c.looks?.[first] ?? ""), speak = voice && !c.voice;
     if (c.name.trim() && c.desc.trim() && !draw && !speak) return say(t("char.allThere"));
     const full = c.name.trim() && c.desc.trim() && (!voice || (c.voice_say?.trim() && c.line?.trim())) ? c : await invent(voice);
@@ -159,9 +173,10 @@ export function CharacterDialog({ core, project, models, jobs, image, setImage, 
   return (
     <Modal keep wide title={c.id ? c.name || t("char.edit") : t("char.new")} onClose={onClose} foot={<>{c.id && <button className="danger" title={t("char.delete.h")} onClick={() => { onClose(); onDelete(c); }}>{t("char.delete")}</button>}<span className="grow" /><button onClick={onClose}>{t(c.id ? "ui.close" : "act.cancel")}</button><button className="primary" onClick={() => void save()}>{t("char.save")}</button></>}>
       <Tabs value={kind} onChange={(x) => put({ kind: x })} items={KINDS.map((x) => [x, t(`char.k.${x || "person"}` as Key)])} />
+      {kind === "place" && <PlaceGrade c={c} put={put} />}
       <div className={`char-quick ${miss("idea")}`}>
-        <div className="char-quick-head"><b>✦ {t("char.quick")}</b><span className="dim">{k("char.quick.h")}</span></div>
-        <textarea autoFocus={!c.id} rows={4} value={c.idea ?? ""} placeholder={`${k("char.idea.h")}\n\n${k("char.idea.does")}`} onChange={(e) => put({ idea: e.target.value })} />
+        <div className="char-quick-head"><b>✦ {t("char.quick")}</b><span className="dim">{fine ? t("pl.quick.h") : k("char.quick.h")}</span></div>
+        <textarea autoFocus={!c.id} rows={4} value={c.idea ?? ""} placeholder={`${k("char.idea.h")}\n\n${fine ? t("pl.quick.does") : k("char.idea.does")}`} onChange={(e) => put({ idea: e.target.value })} />
         <div className="btnrow"><button className="primary" onClick={() => void all()}>{t(busy === "write" ? "char.writing" : going.length ? "char.busy" : "char.all")}</button>
           {!kind && <label className="chk"><input type="checkbox" checked={speaks} onChange={(e) => setSpeaks(e.target.checked)} /> {t("char.speaks")}</label>}
           <span className="grow" /><span className="dim">{t("char.keeps")}</span></div>
@@ -171,13 +186,14 @@ export function CharacterDialog({ core, project, models, jobs, image, setImage, 
       <label className={`field ${miss("desc")}`}><span className="field-l">{t("char.desc")}</span><textarea rows={3} value={c.desc} placeholder={k("char.desc.h")} onChange={(e) => put({ desc: e.target.value })} /></label>
       <div className="btnrow char-line"><button onClick={() => void describe()}>{t(busy === "describe" ? "ai.busy" : "char.describe")}</button></div>
       <SlotScope api={{ core, project, ...files }}>
+        {kind === "place" && <PlaceMake core={core} project={project} jobs={jobs} image={image} models={models} setImage={setImage} c={c} put={put} op={op} reload={reload} openSettings={openSettings} build={() => { if (!need("name", "desc")) void build(); }} open={(path) => { if (!need("name")) void build(c, path); }} say={say} fail={fail} />}
         <span className="field-l">{t("char.refs", { n: c.refs.length })}</span>
         <div className={`slots char-refs ${miss("refs")}`}>
           {c.refs.map((r, i) => <Slot key={`${r}${i}`} label={t(viewOf(r) ? `char.v.${viewOf(r)}` as Key : "char.own")} value={r} accept={["image"]} onSet={(v) => put({ refs: v ? c.refs.map((x, j) => (j === i ? v : x)) : c.refs.filter((_, j) => j !== i), ...(c.main ? { main: c.main.map((x) => (x === r ? v : x)).filter(Boolean) } : {}), looks: Object.fromEntries(Object.entries(c.looks ?? {}).filter(([, x]) => x !== r)) })}>
             <label className={`char-main ${main.includes(r) ? "on" : ""}`} title={t("char.main.h")}><input type="checkbox" checked={main.includes(r)} onChange={() => pickMain(r)} /> {t("char.main")}</label></Slot>)}
           {c.refs.length < 8 && <Slot label={`＋ ${t("f.refs")}`} value="" accept={["image"]} onSet={(v) => v && put({ refs: [...c.refs, v] })} />}
         </div>
-        <div className="hint">{t("char.main.h")}</div>
+        <div className="hint">{t(fine ? "pl.refs.h" : "char.main.h")}</div>
         <div className="btnrow char-line"><span>{t("char.draw")}</span>{views.map((v) => <button key={v} title={t(`char.v.${v}.h` as Key)} onClick={() => draw(v)}>{c.looks?.[v] ? "↻ " : ""}{t(`char.v.${v}` as Key)}{wait(v)}</button>)}
           <span className="grow" /><span className={`char-model ${miss("image")}`}><span className="dim">{t("char.model")}</span><Pick value={String(image.checkpoint ?? "")} options={checkpointNames(models?.checkpoint ?? [], "image")} empty={t("char.model.none")} onChange={(checkpoint) => { setLack((l) => l.filter((x) => x !== "image")); setImage({ checkpoint }); }} /></span></div>
         {!kind && <div className="char-voice">

@@ -5,7 +5,7 @@ import { Field, useForm } from "./ShotForm";
 import { baseName, fileKind, fileUrl, splitRef, type Params } from "./model";
 import { Modal, NumBox, Tabs } from "./ui";
 import { useS } from "./webform";
-import { carries, clock, cutList, GRID, joinedAt, moveCut, segPatch, type Seg } from "./segments";
+import { carries, clock, cutList, GRID, joinedAt, landing, moveCut, segPatch, type Seg } from "./segments";
 import { beats, dropBeat, putBeat, repeats } from "./windows";
 
 export interface ClipCut { from: number; to: number | null }
@@ -23,7 +23,7 @@ export function ClipEditor({ file, cut, length, parts, auto, title, onSave, onCl
   const [dur, setDur] = useState(0), [now, setNow] = useState(cut.from), [playing, setPlaying] = useState(false), [bad, setBad] = useState(false);
   const [a, setA] = useState(cut.from), [b0, setB] = useState<number | null>(cut.to);
   const b = length ? Math.min(dur || a + length, a + length) : b0 ?? dur;
-  const [e, setE] = useState<Params>(() => ({ seg_mode: "off", seg_cuts: [], seg_scenes: [], seg_seconds: 5, seg_carry: 22, seg_level: true, ...Object.fromEntries(Object.entries(p).filter(([k]) => k.startsWith("seg_"))) }));
+  const [e, setE] = useState<Params>(() => ({ seg_mode: "off", seg_cuts: [], seg_scenes: [], seg_seconds: 5, seg_carry: 22, seg_level: true, seg_review: false, ...Object.fromEntries(Object.entries(p).filter(([k]) => k.startsWith("seg_"))) }));
   const [segs, setSegs] = useState<Seg[]>([]), [looking, setLooking] = useState(false), [found, setFound] = useState(e.seg_scenes.length > 0);
   const on = !!parts && e.seg_mode !== "off", put = (x: Params) => setE((y) => ({ ...y, ...x }));
 
@@ -103,7 +103,8 @@ export function ClipEditor({ file, cut, length, parts, auto, title, onSave, onCl
             {e.seg_mode === "cuts" && <button className="tiny" disabled={looking} onClick={detect}>{s(looking ? "seg.looking" : "seg.again")}</button>}
             <label title={s("seg.carry.h")}>{s("seg.carry")} <select value={typed ? "own" : e.seg_carry} onChange={(ev) => { setTyped(ev.target.value === "own"); if (ev.target.value !== "own") put({ seg_carry: Number(ev.target.value) }); }}>{carries.map((x) => <option key={x} value={x}>{s("seg.frames", { n: x })}</option>)}<option value="own">{s("seg.own")}</option></select></label>
             {typed && <><NumBox value={Number(e.seg_carry)} step={17} onSet={(x) => put({ seg_carry: Math.max(0, Math.round(x)) })} /><span className={GRID(Number(e.seg_carry)) ? "dim" : "warn"}>{s("seg.grid")}</span></>}
-            {parts.levels && <label className="chk"><input type="checkbox" checked={!!e.seg_level} onChange={(ev) => put({ seg_level: ev.target.checked })} /> {s("seg.level")}</label>}</div>
+            {parts.levels && <label className="chk"><input type="checkbox" checked={!!e.seg_level} onChange={(ev) => put({ seg_level: ev.target.checked })} /> {s("seg.level")}</label>}
+            <label className="chk" title={s("seg.review.h")}><input type="checkbox" checked={!!e.seg_review} onChange={(ev) => put({ seg_review: ev.target.checked })} /> {s("seg.review")}</label></div>
           {e.seg_mode === "cuts" && found && !looking && <div className="hint">{e.seg_scenes.length ? s("seg.found", { n: e.seg_scenes.length }) : s("seg.none")}</div>}
           <div className="seg-list">{segs.map((x, i) => <div key={i}><button className="ghost tiny" title={s("seg.play")} onClick={() => play(x.from, x.to)}>▶ {i + 1}</button><span className="mono">{clock(x.from)}–{clock(x.to)}</span><span className="dim">{s("clip.len", { s: (x.to - x.from).toFixed(1) })}</span>
             {i > 0 && <><select value={x.hard ? "hard" : "soft"} onChange={(ev) => own(cuts.map((c, j) => (j === i - 1 ? { ...c, hard: ev.target.value === "hard" } : c)))}><option value="soft">{s("seg.soft", { n: x.ctx || e.seg_carry })}</option><option value="hard">{s("seg.hard")}</option></select>
@@ -124,33 +125,34 @@ export function ClipEditor({ file, cut, length, parts, auto, title, onSave, onCl
 }
 
 /** A text for each part of the clip. One left empty says the same as the one before it; none at all: the form's own words for every part. */
-export function SegTexts({ segs, name, empty }: { segs: Seg[]; name: "prompt" | "custom_prompt"; empty: string }) {
+export function SegTexts({ segs, name, label, empty }: { segs: Seg[]; name: "prompt" | "custom_prompt" | "swap_wear"; label?: React.ReactNode; empty: string }) {
   const { p, set } = useForm(), { s } = useS(), texts = beats(p[name]), n = segs.length;
-  return <Field name={name} label={s("seg.texts")}><div className="win-cards">
+  return <Field name={name} label={label ?? s("seg.texts")}><div className="win-cards">
     {Array.from({ length: Math.max(n, texts.length) }, (_, i) => { const x = segs[i], from = repeats(texts, i); return <div key={i} className={`win-card ${x ? "" : "over"}`}>
       <div className="win-head"><b>{s("seg.part", { n: i + 1 })}</b><span className="dim">{x ? `${clock(x.from)}–${clock(x.to)}` : s("seg.over", { n })}</span><span className="grow" />{!x && <button type="button" className="ghost tiny" onClick={() => set({ [name]: dropBeat(p[name], i) })}>×</button>}</div>
       <textarea rows={3} value={texts[i] ?? ""} placeholder={from >= 0 ? s("seg.same", { n: from + 1 }) : empty} onChange={(e) => set({ [name]: putBeat(p[name], i, e.target.value) })} /></div>; })}
-  </div><span className="field-h">{s(name === "prompt" ? "seg.texts.p" : "seg.texts.h")}</span></Field>;
+  </div><span className="field-h">{s(name === "prompt" ? "seg.texts.p" : name === "swap_wear" ? "wear.h" : "seg.texts.h")}</span></Field>;
 }
 
 /** Cut, divide, and what came of it in a line: for the clip of a repaint or a new shape. */
 export function EditCut({ file, cut, fields, segs }: { file: string; cut: ClipCut; fields: (cut: ClipCut) => Params; segs: Seg[] }) {
   const { p, set } = useForm(), { s } = useS(), [open, setOpen] = useState(false), many = segs.length > 1;
   return <><CutButton parts from={cut.from} to={cut.to} note={many ? s("seg.n", { n: segs.length }) : ""} onClick={() => setOpen(true)} />
-    {many && <span className="slot-l">{s("seg.short", { s: (Math.max(...segs.map((x) => x.frames)) / 24).toFixed(1), c: p.seg_carry ?? 22 })}</span>}
+    {many && <span className="slot-l">{s("seg.short", { s: (Math.max(...segs.map((x) => x.frames)) / 24).toFixed(1), c: p.seg_carry ?? 22 })}{p.seg_review ? ` ${s("seg.review.on")}` : ""}</span>}
     {open && <ClipEditor parts={{ url: "/api/look", fields }} file={file} cut={cut} onSave={(x, { duration_mode: _d, ...patch }) => set({ ...fields(x), ...patch })} onClose={() => setOpen(false)} />}</>;
 }
 
 /** Some parts of a version anew, the others as they are. */
+/** Which parts to make again. One whose neighbour behind stays lands on that one's first frames, so nothing jumps. */
 export function RedoParts({ segs, start, onGo, onClose }: { segs: { a: number; b: number; hard: boolean; ctx: number }[]; start: number; onGo: (parts: number[]) => void; onClose: () => void }) {
   const { s } = useS(), [on, setOn] = useState<boolean[]>(() => segs.map(() => false));
-  const after = segs.map((x, i) => i > 0 && !on[i] && on[i - 1] && !!x.ctx);
+  const ends = segs.map((x, i) => { const y = segs[i + 1]; return on[i] && y?.ctx && !on[i + 1] ? landing(x, y) : null; });
   const rest = (i: number) => { const l = [...on]; for (let j = i; j < segs.length && (j === i || segs[j].ctx); j++) l[j] = true; setOn(l); };
   return <Modal title={s("redo.title")} onClose={onClose} foot={<><button onClick={onClose}>{s("clip.cancel")}</button><button className="primary" disabled={!on.some(Boolean)} onClick={() => { onClose(); onGo(on.flatMap((x, i) => (x ? [i] : []))); }}>{s("redo.go")}</button></>}>
     <div className="hint">{s("redo.h")}</div>
     <div className="seg-list">{segs.map((x, i) => <div key={i}><label className="chk"><input type="checkbox" checked={on[i]} onChange={(e) => setOn(on.map((y, j) => (j === i ? e.target.checked : y)))} /> {s("seg.part", { n: i + 1 })}</label>
       <span className="mono">{clock(start + x.a / 24)}–{clock(start + x.b / 24)}</span><span className="dim">{i > 0 && s(x.hard ? "seg.hard" : "seg.soft", { n: x.ctx })}</span><span className="grow" />
-      {after[i] ? <span className="warn">{s("redo.jump")}</span> : null}<button className="ghost tiny" onClick={() => rest(i)}>{s("redo.from")}</button></div>)}</div>
+      {ends[i] ? <span className="dim" title={s("redo.both.h")}>{s("redo.both")}</span> : ends[i] === 0 ? <span className="warn">{s("redo.jump")}</span> : null}<button className="ghost tiny" onClick={() => rest(i)}>{s("redo.from")}</button></div>)}</div>
   </Modal>;
 }
 

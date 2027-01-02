@@ -60,3 +60,9 @@ Copyright (c) Microsoft Corporation, shipped along under the Visual Studio redis
 - ACE Music V1 Flash, https://github.com/ACE-Music/ACE-Music-V1-Flash (Apache-2.0; model terms apply)
 - VoiceStudio, https://github.com/debpalash/VoiceStudio (AGPL-3.0, used only through its local API)
 - FFmpeg (LGPL/GPL, separate executable)
+- Blender, https://github.com/blender/blender (GPL-3.0, installed by the user, runs as a program of its own)
+- Poly Haven, https://github.com/Poly-Haven/Public-API: models, materials and surroundings for finely made places are fetched from there on demand (CC0)
+
+## three.js
+
+The 3D stage is drawn with [three.js](https://github.com/mrdoob/three.js), MIT License, Copyright © 2010-2026 three.js authors.

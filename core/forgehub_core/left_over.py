@@ -32,6 +32,8 @@ def again(entry: dict) -> dict:
             holder["batch_count"] = entry["count"]
     if entry.get("shots") and "/routes/" in entry["path"]:
         body["shots"] = entry["shots"]
+    if entry.get("parts"):                                   # of a clip made in parts: those that were finished, by shot
+        body["parts_done"] = entry["parts"]
     return {"path": entry["path"], "body": body, "title": entry["title"]}
 
 
@@ -52,9 +54,11 @@ class LeftOver:
             row["count"] += 1
             if j.meta.get("shot"):
                 row["shots"].append(j.meta["shot"])
+                if j.status == "running" and any(j.done):
+                    row["parts"] = {j.meta["shot"]: list(j.done)}
         with self._lock:
             now = [*self.left, *rows.values()]
-            key = json.dumps([(x["id"], x["count"]) for x in now])
+            key = json.dumps([(x["id"], x["count"], [sum(map(bool, v)) for v in (x.get("parts") or {}).values()]) for x in now])
             if key != self._last:
                 self._last = key
                 write_json(self.path, now, indent=None, backup=False)

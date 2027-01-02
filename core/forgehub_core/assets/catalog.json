@@ -49,7 +49,7 @@
   "category": "vae",
   "filename": "minimax_h3_video_vae_int8_convrot.safetensors",
   "alt_filenames": [],
-  "size_gb": 2.4,
+  "size_gb": 2.8,
   "group": "core",
   "desc": "默认 2D 像素无缝羽化解码，并内置完整 FP16/F32 编码权重（可省去 4.8 GB FP16 VAE）。",
   "ms_repo": "Comfy-Org/MiniMax-H3",
@@ -358,6 +358,20 @@
   "hf_path": "loras/minimax_h3_face_motion_v1.0_ref2va_fro98_384p.safetensors"
  },
  {
+  "id": "lora_character_swap",
+  "name": "Character Swap LoRA",
+  "category": "loras",
+  "filename": "minimax_h3_character_swap_v1.1_ref2va_fro.safetensors",
+  "alt_filenames": [],
+  "size_gb": 0.08,
+  "group": "lora",
+  "desc": "换人页「打码换人」要用：把原来的人按轮廓打糊垫在底下，新角色照着原位置画进去。适合保留背景、一次换一个人。",
+  "ms_repo": "",
+  "ms_path": "",
+  "hf_repo": "Alissonerdx/Minimax-H3-ComfyUI",
+  "hf_path": "loras/minimax_h3_character_swap_v1.1_ref2va_fro.safetensors"
+ },
+ {
   "id": "lora_motion_transfer",
   "name": "Motion Transfer LoRA",
   "category": "loras",
@@ -507,7 +521,7 @@
   "category": "loras",
   "filename": "pi_h3_1_5_4step_dwd_adapter_int8_convrot.safetensors",
   "alt_filenames": [],
-  "size_gb": 1.4,
+  "size_gb": 2.2,
   "group": "advanced",
   "desc": "配合 FL2VA INT8 + piflow 4步极速生成，直接绕过 Video VAE 解码器。",
   "ms_repo": "",

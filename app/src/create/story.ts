@@ -35,6 +35,11 @@ export function besideOf(project: Project, route: Route, i: number, way: -1 | 0 
   return null;
 }
 export const currentTake = (s?: Shot | null): Take | null => s?.empty ? null : s?.takes.find((k) => k.id === s.active) ?? s?.takes[s.takes.length - 1] ?? null;
+/** The film of the 3D stage a shot goes by, while it still does. */
+export const sketchOf = (s?: Shot | null): string => { const p = s?.params ?? {}, f = String((p._floor as { file?: string } | undefined)?.file ?? ""); return f && (p.control_media === f || ((p.ref_items ?? []) as string[]).some((x) => x === f || x.startsWith(`${f}:`))) ? f : ""; };
+/** What stands in for a shot without a version: that film, or its still. */
+export const standIn = (s?: Shot | null): string => sketchOf(s) || s?.board || "";
+export const standsAs = (s: Shot) => (sketchOf(s) ? "pre.walk" : s.board ? "board.title" : "take.none") as "pre.walk" | "board.title" | "take.none";
 export const framesOf = (k: Take) => k.frames || Math.round((k.duration ?? 0) * FPS) || 1;
 
 export function spanOf(k: Take): [number, number] {

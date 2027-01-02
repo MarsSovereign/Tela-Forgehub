@@ -7,7 +7,7 @@ from pathlib import Path
 from typing import Any, Callable
 
 from ..models import resolve
-from .compile_video import Ctx, align32, compile_refined, compile_relay, compile_video, format_refs, other_refiner, refiner_block, is_audio, is_video, missing_inputs, parse_ref, relay_block, seconds_to_frames, size_of, stops_at, total_steps
+from .compile_video import Ctx, align32, brief, compile_refined, compile_relay, compile_video, without_guide, format_refs, other_refiner, refiner_block, is_audio, is_video, missing_inputs, parse_ref, relay_block, seconds_to_frames, size_of, stops_at, total_steps
 from .continuity import Hold, trim_media_command
 from ..material import GEN, silent
 from .extend import hold_clip, in_the_middle
@@ -19,11 +19,10 @@ from . import motion as MO
 from . import reframe as RF
 from . import segments as SEG
 from . import windows as W
-from .swap_prompt import swap_images
-from .swap import compile_swap, engine_of, guide_mp, missing_swap_inputs, prepare_swap, settle, swap_prompt, swap_reminders, swap_size
+from .swap import compile_swap, compile_two, missing_swap_inputs, prepare_swap, settle, swap_prompt, swap_reminders, swap_size, two_runs
 
 FILE_FIELDS = ("ref_image", "first_frame", "last_frame", "canvas_path", "mask_path", "dub_video", "extend_clip", "audio_file", "control_media",
-               "guide_video", "role_image", "ref_mask", "rf_src", "rf_first", "motion_video", "motion_clip")
+               "guide_video", "role_image", "ref_mask", "rf_src", "rf_first", "motion_video", "motion_clip", "motion_role", "motion_role_of", "brief_ref")
 
 
 class NotReady(Exception):
@@ -145,7 +144,7 @@ def check_shot(raw: dict[str, Any], *, absolute: Callable[[str], str], ctx: Ctx,
 
     given = p if is_swap else cast(p)
     missing = missing_swap_inputs(p) if is_swap else [*missing_inputs(given), *RF.missing(given)]
-    if is_swap and MO.kind(p) == "lora" and not MO.lora_of(p, ctx.resolve):
+    if is_swap and MO.kind(p) in MO.UNDER and not MO.lora_of(p, ctx.resolve):
         missing.append("motion_lora")
     if joined:
         missing = [x for x in missing if x != "first_frame"]
@@ -226,7 +225,7 @@ def again(p: VideoParams, probe: Callable[[str], dict]) -> dict:
     return {"again": True, "size": size_of(p, probe)}
 
 
-def _in_parts(p: SwapParams, *, ctx: Ctx, ffmpeg: str, tmp_dir: Path, out: str, kept: list | None) -> dict[str, Any]:
+def _in_parts(p: SwapParams, *, ctx: Ctx, ffmpeg: str, tmp_dir: Path, out: str, kept: list | None, upto: int | None = None) -> dict[str, Any]:
     info = ctx.probe(p.guide_video) or {}
 
     def part(q: SwapParams, made: str, guide: str, audio: str, media: list[str], beside: str = "", frames: int = 0):
@@ -235,11 +234,13 @@ def _in_parts(p: SwapParams, *, ctx: Ctx, ffmpeg: str, tmp_dir: Path, out: str, 
         files = [tmp_dir / f"{tag}.txt", *([tmp_dir / f"{tag}_neg.txt"] if neg else [])]
         for f, words in zip(files, (text, neg)):
             f.write_text(words, encoding="utf-8", newline="\n")
-        plan = compile_swap(q, ctx, made, size=size, guide=guide, audio=audio, prompt_file=str(files[0]), neg_file=str(files[1]) if neg else "", held=media, beside=beside, frames=frames)
+        texts = {"prompt_file": str(files[0]), "neg_file": str(files[1]) if neg else ""}
+        make = lambda r, o: compile_swap(r, ctx, o, size=size, guide=guide, audio=audio, held=media, beside=beside, frames=frames, **texts)      # noqa: E731
+        plan = compile_two(q, ctx, made, make, size=size, guide=guide, beside=beside, frames=frames, **texts) if MO.kind(q) == "swap" and two_runs(q, bool(media)) else make(q, made)
         plan.cmd[-2:-2] = spec_flags(plan.cmd, [text, neg])
         return plan, [str(f) for f in files]
     size = swap_size(p, info)
-    steps = SEG.plan_segments(p, info=info, size=size, ffmpeg=ffmpeg, tmp_dir=tmp_dir, out=out, compile_part=part, kept=kept)
+    steps = SEG.plan_segments(p, info=info, size=size, ffmpeg=ffmpeg, tmp_dir=tmp_dir, out=out, compile_part=part, kept=kept, upto=upto)
     w, h = size.split("x")
     text = W.SEP.join(swap_prompt(SEG.part_params(p, x, k), keep_audio=p.audio_mode in ("auto", "forced")) for k, x in enumerate(SEG.spans(p, info))) if p.custom_prompt.strip() else swap_prompt(p, keep_audio=p.audio_mode in ("auto", "forced"))
     return {**{k: v for k, v in steps.items() if k not in ("source_clip", "size")},
@@ -261,7 +262,7 @@ def in_parts(p: VideoParams, probe: Callable[[str], dict]) -> bool:
     return SEG.on(p) and len(SEG.spans(p, probe(f) or {})) > 1 or p.video_submode == "inpaint" and bool(p.guide_in or p.guide_out is not None)
 
 
-def _edit_in_parts(p: VideoParams, *, ctx: Ctx, ffmpeg: str, tmp_dir: Path, out: str, kept: list | None, cast: Callable) -> dict[str, Any]:
+def _edit_in_parts(p: VideoParams, *, ctx: Ctx, ffmpeg: str, tmp_dir: Path, out: str, kept: list | None, cast: Callable, upto: int | None = None) -> dict[str, Any]:
     shaped = RF.is_reframe(p)
     texts = W.beats(W.filled(p.prompt))
     ready = lambda q: RF.as_inpaint(q, probe=ctx.probe, ffmpeg=ffmpeg, folder=tmp_dir.parent / "reframe", resolve=ctx.resolve) if shaped else q      # noqa: E731
@@ -287,26 +288,30 @@ def _edit_in_parts(p: VideoParams, *, ctx: Ctx, ffmpeg: str, tmp_dir: Path, out:
         return steps
     start = 0 if shaped else SEG.clip_range(p, info)[0]
     steps = SEG.plan_edit(p if not shaped else p.model_copy(update={"mask_invert": False}), info=info, canvas=clip, mask=one.mask_path, start=start, ffmpeg=ffmpeg, tmp_dir=tmp_dir, out=out,
-                          part=part, audio=audio, crf=int(p.crf), kept=kept)
+                          part=part, audio=audio, crf=int(p.crf), kept=kept, upto=upto)
     return {**steps, "params": p.model_dump() | {"width": info["width"], "height": info["height"]}}
 
 
 def plan_shot(raw: dict[str, Any], *, absolute: Callable[[str], str], ctx: Ctx, ffmpeg: str, tmp_dir: Path, out: str,
-              confirmed: bool = False, scale: float = 1.0, hold: HoldFor | None = None, cast: Callable = lambda p: p, go: dict | None = None, kept: list | None = None, first_pass: Path | None = None) -> dict[str, Any]:
-    """Job fields for one take. kept: finished parts of a clip made in parts. go: the version it goes on from, see compile_video.
+              confirmed: bool = False, scale: float = 1.0, hold: HoldFor | None = None, cast: Callable = lambda p: p, go: dict | None = None, kept: list | None = None, first_pass: Path | None = None, upto: int | None = None) -> dict[str, Any]:
+    """Job fields for one take. kept: finished parts of a clip made in parts; upto: none behind that many are made. go: the version it goes on from, see compile_video.
     first_pass: where the first of two renders is kept when the second fails (kept_pass.py). `half` in the answer: the render stops on the way."""
     p = check_shot(raw, absolute=absolute, ctx=ctx, confirmed=confirmed, scale=scale, joined=hold is not None, cast=cast)
     is_swap = isinstance(p, SwapParams)
     asked = p
     tmp_dir.mkdir(parents=True, exist_ok=True)
     if is_swap and SEG.on(p) and len(SEG.spans(p, ctx.probe(p.guide_video) or {})) > 1:
-        return _in_parts(p, ctx=ctx, ffmpeg=ffmpeg, tmp_dir=tmp_dir, out=out, kept=kept)
+        return _in_parts(p, ctx=ctx, ffmpeg=ffmpeg, tmp_dir=tmp_dir, out=out, kept=kept, upto=upto)
     if not is_swap and not hold and not go and in_parts(p, ctx.probe):
-        return _edit_in_parts(p, ctx=ctx, ffmpeg=ffmpeg, tmp_dir=tmp_dir, out=out, kept=kept, cast=cast)
+        return _edit_in_parts(p, ctx=ctx, ffmpeg=ffmpeg, tmp_dir=tmp_dir, out=out, kept=kept, cast=cast, upto=upto)
     pre: list[list[str]] = []
     temp: list[str] = []
     tie: Hold | None = None
+    later = ""
     if not is_swap:
+        if brief(p, hold is not None) and not go and not p.stop_after:
+            q = without_guide(p)
+            later = cast(q.model_copy(update={"prompt": W.filled(q.prompt)}) if W.on(q) else q).prompt
         p = cast(p.model_copy(update={"prompt": W.filled(p.prompt)}) if W.on(p) else p)
         if RF.is_reframe(p):
             p = RF.as_inpaint(p, probe=ctx.probe, ffmpeg=ffmpeg, folder=tmp_dir.parent / "reframe", resolve=ctx.resolve)
@@ -333,17 +338,20 @@ def plan_shot(raw: dict[str, Any], *, absolute: Callable[[str], str], ctx: Ctx, 
     texts = {"prompt_file": str(files["prompt"]), "neg_file": str(files["neg"]) if neg else ""}
     if is_swap:
         make = lambda q, o: compile_swap(q, ctx, o, size=prep.size, guide=prep.guide, audio=prep.audio, beside=prep.beside, frames=prep.frames, **texts)      # noqa: E731
-        if engine_of(p) == "ref2va" and other_refiner(p) and not refiner_block(p):
-            mp = guide_mp(p, prep.size)
-            shown = [] if MO.kind(p) == "lora" else [x + (f":{mp}mp" if mp else "") for x in (prep.guide, prep.beside) if x]
-            plan = compile_refined(p, ctx, out, make, frames=prep.frames, refs=[*swap_images(p), *shown], **texts)
+        if two_runs(p):
+            plan = compile_two(p, ctx, out, make, size=prep.size, guide=prep.guide, beside=prep.beside, frames=prep.frames, **texts)
         else:
             plan = make(p, out)
     else:
         half = 0 if go else stops_at(prep.params, tie is not None)
         stop = str(Path(out).with_suffix(".safetensors")) if half else ""
-        if prep.params.relay and not go and not relay_block(prep.params, tie is not None):
-            plan = compile_relay(prep.params, ctx, out, audio_resolved=prep.audio_resolved, **texts)
+        if (prep.params.relay or later and brief(prep.params)) and not go and not relay_block(prep.params, tie is not None):
+            more = {}
+            if later and brief(prep.params):
+                files["later"] = tmp_dir / f"{tag}_later.txt"
+                files["later"].write_text(later, encoding="utf-8", newline="\n")
+                more = {"later": {"ref_items": without_guide(prep.params).ref_items, "prompt_file": str(files["later"])}}
+            plan = compile_relay(prep.params, ctx, out, audio_resolved=prep.audio_resolved, **more, **texts)
             plan.post_cmd[-2:-2] = spec_flags(plan.post_cmd, [prompt, neg])
         elif other_refiner(prep.params) and not half and not go and not refiner_block(prep.params, tie is not None):
             plan = compile_refined(prep.params, ctx, out, lambda q, o: compile_video(q, ctx, o, audio_resolved=prep.audio_resolved, **texts), **texts)

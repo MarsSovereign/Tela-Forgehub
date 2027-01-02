@@ -11,6 +11,7 @@ import json
 import os
 import re
 import shutil
+import subprocess
 import sys
 import threading
 import time
@@ -24,11 +25,12 @@ from . import downloads as D, library as LIB
 from .api_storyboard import plain_errors
 from .audio.programs import EngineError
 from .engines import motion as MO
-from .engines.compile_video import shown_size
+from .engines.compile_video import parse_ref, shown_size
 from .engines.prepare_video import MAX_PASS_FRAMES
 from .jobs import Canceled, Job, JobQueue
 from .projects import ProjectStore, kind_of
 from .render_jobs import CannotRender, Renderer
+from .scripts import figure
 from .writer import face as face_prompt
 
 WORKER = Path(__file__).resolve().parent / "scripts" / "face_worker.py"
@@ -60,7 +62,7 @@ NUMBERS = {"scale": (1.0, .1, 3.0), "move": (1.0, 0.0, 3.0), "hair": (.45, 0.0, 
 MADE = ("src", "start", "seed", "fine", "picks", *CHOICES, *NUMBERS)
 KEEP_DAYS = 30
 # what a video can hold that goes by a person or a thing in it: (what its file is called, the models it asks for)
-KINDS = {"grey": ("灰模", ("people", "body")), "depth": ("深度", ("depth",)), "pose": ("骨骼", ("people", "pose")), "cut": ("抠像", ("people",))}
+KINDS = {"grey": ("灰模", ("people", "body")), "depth": ("深度", ("depth",)), "pose": ("骨骼", ("people", "pose")), "cut": ("抠像", ("people",)), "swap": ("换人蒙版", ("people",))}
 CUTS = {"thing": "抠像", "mask": "蒙版", "rest": "去掉后"}
 BACKS = ("green", "black", "white", "grey")
 MOTION_FRAMES = 1440                         # a minute: all of it lies in memory
@@ -393,7 +395,7 @@ def add_face_motion_routes(app: FastAPI, renderer: Renderer, queue: JobQueue, pr
 
     @app.post("/api/projects/{pid}/face/motion")
     def motion(pid: str, body: dict):
-        """{file, kind: grey | depth | pose | cut, start, seconds, who: main | all, pick: {at: second of the video, shapes}: whoever or whatever is meant instead,
+        """{file, kind: grey | depth | pose | cut | swap (where the person is who is replaced; head: only face and hair; role: the new character, cut out on grey as well), start, seconds, who: main | all, pick: {at: second of the video, shapes}: whoever or whatever is meant instead,
         within: {start, seconds}: the stretch this is a part of, head: read the expression as well, scale: of the expression, alone: only the people count for the depth, as: thing | mask | rest and back: a colour, for
         what is cut out, shot, route}: what a swap goes by (engines/motion.py), or any other video. It becomes a file of the project and, with `shot`, is put on that shot."""
         with plain_errors():
@@ -418,16 +420,21 @@ def add_face_motion_routes(app: FastAPI, renderer: Renderer, queue: JobQueue, pr
             a = max(0, min(many - 5, round((start - first) * 24)))
             part_ = [a, min(many, a + frames)] if whole and (a or frames < many) else None
             pick = body.get("pick") if follows else None
+            role = renderer.absolute(projects.get(pid))(parse_ref(str(body["role"]))["path"]) if kind == "swap" and body.get("role") else ""
+            if role and not Path(role).is_file():
+                raise CannotRender(f"file not found: {body['role']}")
             if pick and not still and not first - .05 <= float(pick["at"]) <= first + many / 24 + .05:
                 raise CannotRender("face_pick")                      # picked where this does not reach
         o: dict = {"who": "all" if body.get("who") == "all" else "main"}
         if grey:
-            o |= {"head": bool(body.get("head", True)) and not still, "scale": round(max(.1, min(2.0, float(body.get("scale") or 1))), 2)}
+            o |= {"figure": 3, "head": bool(body.get("head", True)) and not still, "scale": round(max(.1, min(2.0, float(body.get("scale") or 1))), 2)}
         elif kind == "depth":
             o["alone"] = sole
         elif kind == "cut":
             o["as"] = body.get("as") if body.get("as") in CUTS else "thing"
             o |= {} if o["as"] == "mask" else {"back": body.get("back") if body.get("back") in BACKS else BACKS[0]}
+        elif kind == "swap":
+            o |= {"kind": "cut", "as": "mask", "head_only": bool(body.get("head"))}
         if pick:
             o |= {"who": "all", "pick": {"at": 0 if still else round((float(pick["at"]) - first) * 24), "shapes": pick["shapes"][:4]}}
         if grey and (len(o["pick"]["shapes"]) > 1 if pick else o["who"] == "all"):
@@ -436,34 +443,58 @@ def add_face_motion_routes(app: FastAPI, renderer: Renderer, queue: JobQueue, pr
         tag = hashlib.sha1(json.dumps([kind, o, *([part_] if part_ else [])], sort_keys=True).encode()).hexdigest()[:12]
         mesh, cut = (box / f"{x}_{tag}{'.png' if still else '.mp4'}" for x in (kind, "clip"))
         sid, rid = str(body.get("shot") or ""), str(body.get("route") or "")
+        grey_role = box / f"role_{hashlib.sha1((mark(role) + str(o['head_only'])).encode()).hexdigest()[:12]}.png" if role else None
 
         def result() -> dict:
             os.utime(box)
             pr, files, part = projects.get(pid), {"motion_clip": ""}, "" if still else span(info, start, frames)
             word = CUTS[o["as"]] if kind == "cut" else "深度（只留人）" if sole and kind == "depth" else KINDS[kind][0]
             element = {"src": str(body.get("file")), "start": round(start, 3), "seconds": 0 if still else round(frames / 24, 3)}
-            files["motion_video"] = keep(pid, mesh, f"{called(pr, element['src'])} · {word}{part}", {}, "motion", {"what": kind, **({"as": o["as"]} if kind == "cut" else {"alone": True} if sole and kind == "depth" else {}), **element})["file"]
+            try:
+                seen = json.loads(mesh.with_suffix(".json").read_text(encoding="utf-8"))
+            except (OSError, ValueError):
+                seen = {}
+            inside = [int(k) for k in seen.get("figures") or []] if grey else []                  # who of them the 3D stage can take the movement from
+            files["motion_video"] = keep(pid, mesh, f"{called(pr, element['src'])} · {word}{part}", {"figures": inside} if inside else {}, "motion", {"what": "cut" if kind == "swap" else kind, **({"as": o["as"]} if kind in ("cut", "swap") else {"alone": True} if sole and kind == "depth" else {}), **element})["file"]
             if kind == "depth" and sole:
                 files["motion_clip"] = keep(pid, cut, f"{called(pr, element['src'])} · 只留人{part}", {}, "motion", {"what": "cut", "as": "thing", "beside": True, **element})["file"]
+            if kind == "swap":
+                of = str(body.get("role") or "")
+                files |= {"motion_cut": "head" if o["head_only"] else "person", "motion_role_of": parse_ref(of)["path"] if grey_role else "",
+                          "motion_role": keep(pid, grey_role, f"{called(pr, parse_ref(of)['path'])} · 灰底", {}, "motion", {"what": "cut", "as": "thing", "src": of, "start": 0, "seconds": 0})["file"] if grey_role else ""}
             files["motion_from"] = round(start, 4)
-            try:
-                found = int(json.loads(mesh.with_suffix(".json").read_text(encoding="utf-8"))["people"])
-            except (OSError, ValueError, KeyError):
-                found = 1
+            found = int(seen.get("people") or 1)
             files["motion_colors"] = list(MO.COLORS[:found]) if grey and found > 1 else []
             if sid and sid in pr.data["shots"] and kind in MO.KINDS:
                 has = {**pr.data["shots"][sid]["params"], **next(((x.get("overrides") or {}).get(sid, {}).get("params") or {} for x in pr.data["routes"] if x["id"] == rid), {})}
                 files["motion_colors"] = MO.colors_for([str(has.get("target_desc") or ""), *(str(x.get("who") or "") for x in has.get("swap_people") or [])], len(files["motion_colors"]))
                 if has.get("motion") != kind:                    # changed to another way meanwhile: it waits there for the way back
-                    files = {"_motion_files": {**(has.get("_motion_files") or {}), kind: files}}
+                    files = {"_motion_files": {**(has.get("_motion_files") or {}), kind: {**((has.get("_motion_files") or {}).get(kind) or {}), **files}}}
                 projects.apply(pid, "update_shot", {"id": sid, "params": files, "route": rid})
             return files
-        if mesh.is_file() and (kind != "depth" or not sole or cut.is_file()):
+        if mesh.is_file() and (kind != "depth" or not sole or cut.is_file()) and (not grey_role or grey_role.is_file()):
             return {"result": result(), "job": None}
         want = [*KINDS[kind][1], *(["people"] if sole and kind == "depth" else [])]
-        ask = {"do": "motion", "kind": kind, "src": src, "start": first, "frames": many, "part": part_, "width": w, "height": h, "work": str(box), "mesh": str(mesh), "clip": str(cut), **o, **there(want, grey and o["head"])}
+        ask = {"do": "motion", "kind": kind, "src": src, "start": first, "frames": many, "part": part_, "width": w, "height": h, "work": str(box), "mesh": str(mesh), "clip": str(cut), **({"role": role, "role_out": str(grey_role)} if grey_role else {}), **o, **there(want, grey and o["head"])}
         box.mkdir(parents=True, exist_ok=True)
         return run(ask, mesh, f"提取{KINDS[kind][0]} · {called(projects.get(pid), str(body.get('file')))}", pid, "extract", result, {"motion_of": {"shot": sid, "kind": kind}})
+
+    @app.get("/api/projects/{pid}/figure")
+    def figure_(pid: str, file: str):
+        """How the people in a grey body video move, for the mannequins of the 3D stage: see scripts/figure.py."""
+        src, ff = renderer.absolute(projects.get(pid))(file), Path(renderer.ffmpeg())
+        probe = ff.with_name("ffprobe" + ff.suffix)
+        if not file or not Path(src).is_file():
+            raise HTTPException(404, f"file not found: {file}")
+        r = subprocess.run([str(probe) if probe.is_file() else "ffprobe", "-v", "error", "-show_entries", "format_tags=comment", "-of", "json", src], capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=30,
+                           creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+        try:
+            got = figure.unpack(str(json.loads(r.stdout)["format"]["tags"]["comment"]))
+        except (ValueError, KeyError, TypeError):
+            got = None
+        if not got:
+            raise HTTPException(404, "no_figure")
+        return got
 
     @app.post("/api/projects/{pid}/face/import")
     def take(pid: str, body: dict):

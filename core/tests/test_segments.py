@@ -135,3 +135,157 @@ def test_a_repaint_in_parts_goes_on_from_the_part_before(tmp_path):
 def clip_len(info):
     from forgehub_core.engines.continuity import clip_frames
     return clip_frames(info)
+
+
+def _clip(path, seconds):
+    subprocess.run(["ffmpeg", "-v", "error", "-y", "-f", "lavfi", "-i", f"testsrc2=s=96x160:r=24:d={seconds}", "-f", "lavfi", "-i", f"sine=440:d={seconds}", "-pix_fmt", "yuv420p", str(path)], check=True)
+
+
+def _pictures(f, w=96, h=160):
+    raw = subprocess.run(["ffmpeg", "-v", "error", "-i", str(f), "-f", "rawvideo", "-pix_fmt", "gray", "-"], capture_output=True).stdout
+    return [raw[i:i + w * h] for i in range(0, len(raw), w * h)]
+
+
+def _far(a, b):
+    return sum(abs(x - y) for x, y in zip(a, b)) / len(a)
+
+
+def test_a_part_lands_on_the_one_behind_it():
+    at = lambda a, b, ctx: {"a": a, "b": b, "ctx": ctx}                                 # noqa: E731
+    assert [SEG.landing(n, c, at(0, 90, 22)) for n, c in ((102, 22), (100, 22), (51, 0), (46, 22))] == [34, 36, 22, 22]
+    for n in range(24, 140):
+        for c in (0, 5, 22, 39):
+            assert (n + c + SEG.landing(n, c, at(0, 90, 22)) - 5) % 17 == 0
+    assert SEG.landing(102, 22, at(0, 90, 0)) == 0                                       # behind a scene cut there is nothing to land on
+    assert SEG.landing(102, 22, at(0, 20, 22)) == 17 and SEG.landing(102, 22, at(0, 10, 5)) == 0
+
+
+@pytest.mark.skipif(not shutil.which("ffmpeg"), reason="no ffmpeg")
+@pytest.mark.parametrize("sound", ["auto", "generate"])
+def test_a_part_between_two_that_stay_is_held_at_both_ends(tmp_path, sound):
+    src, seen = tmp_path / "c.mp4", []
+    _clip(src, 8)
+
+    def part(q, made, guide, audio, media, beside="", frames=0):
+        held = dict(zip(media[::2], media[1::2]))
+        files = [guide, *(held[f] for f in ("--canvas", "--mask") if held)]                # they are made right before the render, and gone after it
+        seen.append((frames, audio))
+        return SimpleNamespace(cmd=[sys.executable, "-c", "import shutil, sys; n = sys.argv.index('-o'); [shutil.copy(f, sys.argv[-1] + f'.{i}.mp4') for i, f in enumerate(sys.argv[1:n])]; shutil.copy(sys.argv[1], sys.argv[-1])",
+                                    *files, "-o", made], post_cmd=[], stage2_out=""), []
+    p = P(guide_video=str(src), seg_mode="fixed", seg_seconds=3, audio_mode=sound)
+    plan = lambda name, **kw: SEG.plan_segments(p, info={**CLIP, "duration": 8.0}, size="96x160", ffmpeg="ffmpeg", tmp_dir=tmp_path, out=str(tmp_path / name), compile_part=part, **kw)      # noqa: E731
+    done = _run(plan("o.mp4"), tmp_path / "o.mp4").done
+    spans, whole = SEG.spans(p, {**CLIP, "duration": 8.0}), _pictures(src)
+    for k in (1, 0):
+        seen.clear()
+        for f in tmp_path.glob("made_*"):
+            f.unlink()
+        again = _run(plan(f"b{k}.mp4", kept=[None if i == k else x for i, x in enumerate(done)]), tmp_path / f"b{k}.mp4")
+        (frames, audio), x = seen[0], spans[k]
+        guide, canvas, mask = (_pictures(next(tmp_path.glob(f"made_*.mp4.{i}.mp4"))) for i in range(3))
+        new, end = x["b"] - x["a"], SEG.landing(x["b"] - x["a"], x["ctx"], spans[k + 1])
+        assert end >= 22 and frames == len(guide) == len(canvas) == len(mask) == x["ctx"] + new + end
+        assert [m[0] > 128 for m in mask] == [False] * x["ctx"] + [True] * new + [False] * end
+        assert max(_far(guide[i], whole[x["a"] - x["ctx"] + i]) for i in range(frames)) < 4          # the movement goes on beneath the held end
+        behind = _pictures(done[k + 1]["file"])
+        assert max(_far(canvas[frames - end + i], behind[i]) for i in range(end)) < 4
+        first = round((frames - end) / 24 * 1000)
+        assert audio.split(".mp4:")[1] == (f"0s-{round(frames / 24 * 1000)}ms" if sound == "auto" else f"0s-{round(x['ctx'] / 24 * 1000)}ms" if k else f"{first}ms-{round(frames / 24 * 1000)}ms")
+        assert len(_pictures(again.output)) == 192 and len(_pictures(again.done[k]["file"])) == new
+
+
+@pytest.mark.skipif(not shutil.which("ffmpeg"), reason="no ffmpeg")
+def test_a_repainted_part_is_held_at_both_ends(tmp_path):
+    from forgehub_core.app import media_info
+    from forgehub_core.engines.params import VideoParams
+    src, hole, seen = tmp_path / "c.mp4", tmp_path / "m.png", []
+    _clip(src, 8)
+    subprocess.run(["ffmpeg", "-v", "error", "-y", "-f", "lavfi", "-i", "color=white:s=96x160", "-frames:v", "1", str(hole)], check=True)
+    info, p = media_info(shutil.which("ffprobe"), str(src)), VideoParams(video_submode="inpaint", canvas_path=str(src), mask_path=str(hole), seg_mode="fixed", seg_seconds=3)
+
+    def part(k, x, canvas, mask, made):
+        seen.append((x["b"] - x["a"] + x["ctx"], _pictures(canvas), _pictures(mask)))
+        return {"command": [sys.executable, "-c", "import subprocess, sys; subprocess.run(['ffmpeg','-v','error','-y','-i',sys.argv[1],'-vf','eq=brightness=0.3',sys.argv[3]], check=True)", canvas, "-o", made]}
+    plan = lambda name, **kw: SEG.plan_edit(p, info=info, canvas=str(src), mask=str(hole), start=0, ffmpeg="ffmpeg", tmp_dir=tmp_path, out=str(tmp_path / name), part=part, audio="own", crf=16, **kw)      # noqa: E731
+    done, spans = _run(plan("o.mp4"), tmp_path / "o.mp4").done, SEG.spans(p, info)
+    for k in (1, 0):
+        seen.clear()
+        again = _run(plan(f"b{k}.mp4", kept=[None if i == k else x for i, x in enumerate(done)]), tmp_path / f"b{k}.mp4")
+        (frames, canvas, mask), x, behind = seen[0], spans[k], _pictures(done[k + 1]["file"])
+        new, end = x["b"] - x["a"], SEG.landing(x["b"] - x["a"], x["ctx"], spans[k + 1])
+        assert frames == len(canvas) == len(mask) == x["ctx"] + new + end and (frames - 5) % 17 == 0
+        assert [m[0] > 128 for m in mask] == [False] * x["ctx"] + [True] * new + [False] * end
+        assert max(_far(canvas[frames - end + i], behind[i]) for i in range(end)) < 5
+        assert len(_pictures(again.output)) == 192 and len(_pictures(again.done[k]["file"])) == new
+
+
+@pytest.mark.skipif(not shutil.which("ffmpeg"), reason="no ffmpeg")
+def test_part_by_part_and_what_is_finished_stays(tmp_path):
+    from fastapi.testclient import TestClient
+
+    from forgehub_core.app import create_app
+    from forgehub_core.left_over import LeftOver
+    from forgehub_core.left_over import again as once_more
+    from forgehub_core.render_jobs import CannotRender
+    src, tela = tmp_path / "c.mp4", tmp_path / "tela.py"
+    _clip(src, 8)
+    (tmp_path / "r.png").write_bytes(b"x")
+    app = create_app(tmp_path / "data", "tok")
+    q, rend = app.state.queue, app.state.renderer
+    with TestClient(app, headers={"X-Forgehub-Token": "tok"}):
+        pr = app.state.projects.create("t")
+        do = lambda name, **a: app.state.projects.apply(pr.id, name, a)                    # noqa: E731
+        sid = do("add_shot", params={"checkpoint": "m", "video_submode": "swap", "guide_video": str(src), "role_image": str(tmp_path / "r.png"), "duration_mode": "full", "aspect": "custom", "size": "96x160",
+                                     "seg_mode": "fixed", "seg_seconds": 3, "seg_review": True})
+        breaks = []
+
+        def go(body, later=None):
+            """tela gives its guide back; the parts in `breaks` come to nothing."""
+            job = rend.shot_job(pr.id, sid, {"confirmed": True, **body}, later=later)
+            real = job.chain
+
+            def made(make, k):
+                x = make()
+                f = next(a for a in x["command"] if "guide_" in str(a)).split(":w")[0]
+                f = f if f.endswith(".mp4") else f[:f.index(".mp4") + 4]
+                code = "sys.exit(1)" if k in breaks else "shutil.copy(sys.argv[1], sys.argv[3])"
+                return {**x, "command": [sys.executable, "-c", f"import shutil, sys; {code}", f, "-o", x["command"][-1]]}
+            job.chain = [(w, (lambda make=make, k=k: made(make, k)), k) for w, make, k in real]
+            return job
+
+        def run(body, **kw):
+            job = q.submit(go(body, **kw))
+            for _ in range(600):
+                if job.status in ("done", "failed") and not job.saving:
+                    break
+                time.sleep(.05)
+            return job, app.state.projects.get(pr.id).shot(sid)["takes"][-1]
+        job, one = run({})
+        assert job.status == "done", (job.error, list(job.log)[-5:])
+        assert len(one["segs"]) == 1 and one["segs_of"] == 4 and one["frames"] == one["segs"][0]["b"]
+        _, two = run({"parts": {"take": one["id"], "rest": False}, "parent": one["id"]})
+        assert [len(two["segs"]), two["segs_of"], two["segs"][0]["file"] == one["segs"][0]["file"]] == [2, 4, True]
+        _, other = run({"redo_parts": {"take": two["id"], "parts": [1]}})
+        assert len(other["segs"]) == 2 and other["segs"][1]["file"] != two["segs"][1]["file"]
+        breaks[:] = [3]                                     # the last one fails: the third is a version all the same, and the job says it failed
+        job, three = run({"parts": {"take": other["id"], "rest": True}})
+        assert job.status == "failed" and job.error.startswith("kept_parts:") and len(three["segs"]) == 3 and three["segs_of"] == 4 and pr.abs(three["file"]).is_file()
+        last = job.remake()
+        assert [k for *_, k in last.chain] == [3] and last.remake().chain[0][2] == 3
+        breaks.clear()
+        _, full = run({"parts": {"take": three["id"], "rest": False}})
+        assert len(full["segs"]) == 4 and "segs_of" not in full and full["frames"] == 192
+        assert [k for *_, k in go({}, later=set()).chain] == [0, 1, 2, 3]                    # in a row of shots nobody is there to look
+        # the program is closed in the middle: what it had finished goes along with the request
+        job = go({"parts": {"take": one["id"], "rest": True}})
+        job.status, job.request = "running", {"id": "r", "path": "/x", "body": {"parts": {"take": one["id"], "rest": True}}}
+        job.done[1] = {**full["segs"][1], "file": str(pr.abs(full["segs"][1]["file"]))}
+        left = LeftOver(tmp_path / "q.json")
+        left.save([job])
+        body = once_more(LeftOver(tmp_path / "q.json").left[0])["body"]
+        assert [k for *_, k in go(body).chain] == [2, 3]
+        do("update_shot", id=sid, params={"seg_seconds": 4})
+        with pytest.raises(CannotRender, match="parts_changed"):
+            go({"parts": {"take": two["id"], "rest": False}})
+        with pytest.raises(CannotRender, match="parts_changed"):
+            go({"redo_parts": {"take": full["id"], "parts": [1]}})

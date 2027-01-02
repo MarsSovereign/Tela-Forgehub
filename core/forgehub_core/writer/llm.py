@@ -60,6 +60,14 @@ class AnalyzeMediaReq(BaseModel):
     role_image: str = ""
     kind: str = ""                     # "" a character | place | prop: what the picture shows
     guide_video: str = ""
+    only: str = ""                     # of a character: "face" leaves the clothes out, "wear" asks for nothing else; of a clip: "wear" is what its main person has on
+    start: float = 0.0                 # of a clip: the stretch that is looked at; 0 seconds: all of it
+    seconds: float = 0.0
+
+
+WEAR = ('Key: "wear": what the main person {where} wears, as one comma-separated English list from the head down, at most 60 words. For each piece: color, fabric, kind, fit, and the neckline, sleeves or length, '
+        'for example "a gray fitted ribbed cotton tank top with a square neckline, a thin silver chain, long black loose cotton pants". Take in hats, hair bows, gloves, belts and jewelry. '
+        "Name only what can be seen: never guess what is under a closed top or out of the picture, and never say that something is missing. Nothing about the face, the hair, the body, the pose or the background.")
 
 
 class AiWritePromptReq(BaseModel):
@@ -1124,7 +1132,8 @@ def run_analyze_media(req: AnalyzeMediaReq) -> dict[str, Any]:
         ]
     else:
         path = _file(req.guide_video)
-        image_uri = _video_frames_to_data_uri(path)
+        long = req.seconds or max(0.0, float((ENV.probe(path) or {}).get("duration") or 0) - req.start)
+        image_uri = _video_frames_to_data_uri(path, [(req.start + long * (i + .5) / 6, long * (i + .5) / 6) for i in range(6)] if req.only == "wear" and long > .3 else None)
         sys_prompt = (
             "You help fill in a character-swap form. The image shows frames from the SOURCE video where ONE person will be replaced. "
             + strict +
@@ -1137,7 +1146,12 @@ def run_analyze_media(req: AnalyzeMediaReq) -> dict[str, Any]:
             {"type": "text", "text": "Who in these source-video frames should be replaced?"},
             {"type": "image_url", "image_url": {"url": image_uri}},
         ]
-    sys_prompt = how.system(sys_prompt, strict + (
+    if req.only == "face" and has_role:
+        sys_prompt += ' IMPORTANT: "role_desc" here is only about the person, as one noun phrase: sex, age impression, face shape, skin, eyes, hair length, color and style, beard, glasses or freckles if seen. No clothes, no jewelry, no pose.'
+    if req.only == "wear":
+        sys_prompt = strict + WEAR.format(where="in this picture" if has_role else "of this clip, seen in the same shot at several moments,")
+        user_content[0] = {"type": "text", "text": "What does the main person wear?"}
+    sys_prompt = sys_prompt if req.only else how.system(sys_prompt, strict + (
         'Key: "role_desc": English description of what the image shows, one noun phrase.' if has_role and req.kind in ("place", "prop") else
         'Keys: "role_desc": English description of the character in the image; "char_type": "realistic", "cartoon_3d" or "anime"; "is_turnaround": true only for a sheet with several views of one character; "crop_warning": "".'
         if has_role else 'The image shows frames of a video. Keys: "target_desc": English phrase singling out the person to replace, "" when only one appears; "shot_note": one short Chinese sentence naming who you picked.'))
@@ -1170,6 +1184,12 @@ def run_analyze_media(req: AnalyzeMediaReq) -> dict[str, Any]:
     except Exception as exc:
         raise HTTPException(status_code=502, detail="模型返回内容不是有效 JSON，请重试或更换视觉模型。") from exc
 
+    if req.only == "wear":
+        said = parsed.get("wear") or next((v for v in parsed.values() if v and isinstance(v, (str, list))), "")
+        said = " ".join((", ".join(map(str, said)) if isinstance(said, list) else str(said)).split()).rstrip(".")
+        if not said:
+            raise HTTPException(status_code=502, detail="模型没有读出衣服，请重试。")
+        return {"ok": True, "model": model_name, "wear": said}
     if has_role:
         char_type = str(parsed.get("char_type") or "").strip().lower()
         return {

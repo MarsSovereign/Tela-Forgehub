@@ -272,6 +272,8 @@ def _stands(x: dict, i: int, n: int) -> str:
 
 def _guided_several(p, keep_audio: bool) -> str:
     """Several people, by the way the movement is taken."""
+    if p.motion == "swap":
+        return body_swap(p)
     if p.motion == "lora":
         return "motion_transfer:\n" + _several(p, keep_audio)
     if p.motion == "depth":
@@ -313,9 +315,48 @@ def _guided_several(p, keep_audio: bool) -> str:
     return "\n\n".join("\n".join([f"{name}:", *lines]) for name, lines in parts.items())
 
 
+SORT = {"realistic": "real person", "cartoon_3d": "3D game character", "anime": "anime character"}
+
+
+def body_swap(p) -> str:
+    """The words the character swap LoRA was trained on, after the AusBoss workflow: one line that begins with body_swap:, where the blurred clip is "the guide video"."""
+    sort, scope = SORT.get(p.char_type, SORT["realistic"]), p.swap_scope
+    a = "an" if sort[0] in "aeiou" else "a"
+    one = lambda x: " ".join(x.split()).rstrip(".")      # noqa: E731
+    me, wear, note = one(p.role_desc), one(re.split(r"\s\|\|(?=\s|$)", p.swap_wear)[0]), one(p.swap_scene_note)
+    more = [(f"<Picture {i}>", role_text(r)) for i, x in enumerate((e for e in p.extra_ref_images if e.strip()), 2) if i <= 7
+            and (r := (p.extra_ref_roles[i - 2].strip() if i - 2 < len(p.extra_ref_roles) else "") or "other")]
+    who = one(p.target_desc)
+    old = f"the main subject of the guide video{f' ({_the(who)})' if who else ''}"
+    body = "body pose" if scope == "outfit" else "body, clothing, body pose"
+    gives = f"The guide video provides the scene and the performance: its background, environment, lighting, camera, framing, {body}, hand and arm movement, head rotation, gaze direction, lip movement and facial expression, frame by frame"
+    took = {"outfit": f"{old} is replaced from head to toe by <Subject 1>, in the same pose, wearing the outfit of <Picture 1>",
+            "body": f"{old} is replaced from head to toe by <Subject 1>, in the same pose, body shape and clothes",
+            "head": f"only the head of {old} is replaced: its face and hair become <Subject 1>"}[scope if scope in ("body", "head") else "outfit"]
+    dress = (f" <Subject 1> also wears the complete outfit shown in <Picture 1>{': ' + wear if wear else ''}." if scope == "outfit" else " The clothes in <Picture 1> are not used.")
+    does = {"outfit": "from head to toe, the whole person in the look of <Picture 1>, in the complete outfit of <Picture 1>, keeping the scene, camera and",
+            "body": "from head to toe, the whole person in the look of <Picture 1>, keeping the scene, camera, the same clothes and"}.get(scope, "")
+    said = f"Replace the guide subject with <Subject 1> {does} the complete motion and performance of the guide video." if does else \
+        "Replace the head of the guide subject with <Subject 1>, keeping the scene, camera, clothing and the complete motion and performance of the guide video."
+    worn = (f"<Subject 1> wears {wear or 'the outfit of <Picture 1>'}, exactly the same in every frame: the outfit of <Picture 1>, and never the clothes of the guide video." if scope == "outfit" else
+            (f"In the guide video the main subject wears {wear}, and <Subject 1> wears exactly the same in every frame" if wear else "<Subject 1> wears exactly the clothes the main subject wears in the guide video, in every frame")
+            + ": the same neckline and fit as in the guide video.")
+    look = (f"The face and hair of <Subject 1> have the look of {a} {sort}, the look of <Picture 1>, in every frame, and never the look of any other kind of character." if scope == "head" else
+            f"<Subject 1> is {a} {sort} from head to toe in every frame: the face, hair, neck, shoulders, arms, hands, fingers and clothes all have the look of {a} {sort}, the look of <Picture 1>, and never the look of any other kind of character.")
+    hers = {"outfit": "the same body shape", "body": "the same body shape, clothing and everything worn on the neck and body"}.get(scope, "the guide subject's own body, clothing and everything worn on the neck and body")
+    gap = "the old hair and the old clothes were, the new outfit" if scope == "outfit" else "the old hair was, that same clothing in the same color"
+    return (f"body_swap: subject_definitions: <Subject 1> is the person shown in <Picture 1>, {sort}{', ' + me if me else ''}, whose identity, face, head and hair define the character in the target video.{dress}"
+            f"{''.join(f' {tag} provides {r}.' for tag, r in more)} {gives}; {took}.  summary: [video generation + reference] {said}  detailed_description: [Shot 1] <Subject 1> takes the exact place of the guide subject, "
+            f"with {hers}, and moves with the same timing, body pose, gestures, head motion, gaze, speech and facial expressions, while keeping the identity from <Picture 1>: facial structure, hair, hair length and skin stay stable in every frame. "
+            f"{worn} {look} The surroundings and the objects stay as they are in the guide video. Where {gap}, bare skin and background simply continue. The background, {'' if scope == 'outfit' else 'clothing, '}lighting, colors and camera of the guide video are preserved."
+            f"{f' {note}.' if note else ''} Prevent identity drift, clothing changes, texture crawling and flicker.")
+
+
 def guided(p, keep_audio: bool, seen: dict | None = None) -> str:
     """The same when the movement is taken from a grey body, from the clip with its depth beside it, or by the motion transfer LoRA (motion.py). Without a
     picture of a new place the place is that of the clip; a grey video shows none, so there it has to be told."""
+    if p.motion == "swap":
+        return body_swap(p)
     seen, at, way = seen or {}, new_place(p), p.motion
     said = lambda k: " ".join(str(seen.get(k) or "").split()).rstrip(".")      # noqa: E731
     who = " ".join(p.target_desc.split())

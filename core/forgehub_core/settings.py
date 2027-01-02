@@ -14,6 +14,7 @@ from pydantic import BaseModel, Field
 from . import installed
 from .engines.compile_video import budget_arg
 from .safe_files import read_json, write_json
+from .set3d import blender
 from .writer.scenes import CLAUDE, Scene, Service
 
 
@@ -33,6 +34,7 @@ class Settings(BaseModel):
     spill_dir: str = ""              # where weights go that do not fit in memory; empty: the system's temp folder
     ace_exe: str = ""
     voice_exe: str = ""
+    blender: str = ""                # builds finely made places in the background
     audio_python: str = ""           # empty: the one VoiceStudio runs on
     vocal_model: str = ""            # empty: Demucs, which VoiceStudio brings along
     whisper_model: str = ""          # empty: the one VoiceStudio downloaded
@@ -93,7 +95,7 @@ class SettingsStore:
         if not s.output_dir:
             s.output_dir = str(self.data_dir / "outputs")
         home = self.data_dir.resolve().parent                    # the program's folder: what is downloaded here lies in it
-        for key, look in (("tela_exe", lambda: installed.tela(home)), ("model_roots", lambda: installed.model_roots(home)), ("ace_exe", installed.ace), ("voice_exe", installed.voice), ("language", installed.language)):
+        for key, look in (("tela_exe", lambda: installed.tela(home)), ("model_roots", lambda: installed.model_roots(home)), ("ace_exe", installed.ace), ("voice_exe", installed.voice), ("blender", lambda: blender.find(home)), ("language", installed.language)):
             v = getattr(s, key)
             gone = v and key != "language" and not any(Path(x).exists() for x in ([v] if isinstance(v, str) else v))
             if not v or gone:                                   # the program's folder came from another computer

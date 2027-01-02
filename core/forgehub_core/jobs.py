@@ -20,6 +20,7 @@ import time
 import uuid
 from pathlib import Path
 from dataclasses import dataclass, field, fields
+from itertools import takewhile
 from typing import Callable
 
 from .engines.hud import PictureFilter
@@ -75,6 +76,7 @@ class Job:
     of: int = 0                                 # how many parts the whole has, also those kept from before
     part: str = ""                              # "2/3" while the second part is made
     done: list = field(default_factory=list)    # the finished parts, by their place
+    so_far: Callable[[], None] | None = None    # puts the finished parts from the first one on into `output`, when a later one fails
     build: Callable[[], dict] | None = None     # makes the commands when its turn comes (they need an earlier job's result)
     work: Callable[["Job", Callable[..., None]], None] | None = None   # Python instead of a command: work(job, report)
     light: bool = False                        # needs no GPU: runs beside the renders
@@ -95,7 +97,7 @@ class Job:
         d = {f.name: getattr(self, f.name) for f in fields(self)}
         if d.pop("saving"):
             d["status"] = "running"
-        for k in ("env", "pre", "post", "chain", "of", "done", "temp_files", "remake", "keep", "build", "work", "request"):
+        for k in ("env", "pre", "post", "chain", "of", "done", "so_far", "temp_files", "remake", "keep", "build", "work", "request"):
             d.pop(k)
         d["can_retry"] = self.remake is not None
         d["log"] = list(self.log)[-40:]
@@ -144,6 +146,7 @@ class JobQueue:
         self._stop = False
         self.paused = False
         self.on_submit: Callable[[], None] = lambda: None
+        self.prepare: Callable[[Job], list[Job]] = lambda job: []     # what has to be made first, for instance large pictures of a place
         self.on_finished: Callable[[str, int], None] = lambda status, waiting: None
         self.expect: Callable[[Job], float] = lambda job: 0.0      # seconds it will take, see pace.py
         self.note: Callable[[Job], None] = lambda job: None
@@ -221,6 +224,8 @@ class JobQueue:
         a, b = j.meta, other.meta
         if who := (b.get("character") or {}).get("id"):          # its pictures come before what is made from them
             return a.get("project") == b.get("project") and (who in (a.get("cast") or []) or (a.get("character") or {}).get("id") == who)
+        if waiting := b.get("for_shots"):                       # large pictures of a place, for the shots that are given them
+            return a.get("project") == b.get("project") and ((a.get("board") or {}).get("shot") or a.get("shot")) in waiting
         if drawn := (b.get("board") or {}).get("shot"):          # a shot's still comes before the shot
             return a.get("project") == b.get("project") and drawn in (a.get("shot"), *(a.get("needs") or []))
         return bool(a.get("project")) and a.get("project") == b.get("project") and (b.get("shot") in (a.get("shot"), *(a.get("needs") or [])) if b.get("shot") else j.work is not None)
@@ -273,6 +278,8 @@ class JobQueue:
 
     def submit(self, job: Job, first: bool = False) -> Job:
         """first: before all that waits, for what carries on with a job just done."""
+        for x in self.prepare(job):
+            self.submit(x, first)
         with self._cv:
             self.jobs[job.id] = job
             line = self._light if job.light else self._order
@@ -428,6 +435,17 @@ class JobQueue:
     def _chain(self, job: Job):
         """One render after another, then `post` makes one file of them. What is finished stays for trying again."""
         whole, before = sum(x[0] for x in job.chain) or 1, 0.0
+        had = len(list(takewhile(bool, job.done)))
+
+        def failed(msg: str) -> None:
+            n = len(list(takewhile(bool, job.done)))         # a part behind the gap: some were made anew, and the version they belong to is still there
+            if job.so_far and job.status != "canceled" and n > had and not any(job.done[n:]):
+                try:                                         # what is finished is a version by itself, to go on from
+                    job.so_far()
+                    job.meta["so_far"] = job.saving = self._made(job.output)
+                except Exception as e:  # noqa: BLE001
+                    job.log.append(str(e) or repr(e))
+            self._fail(job, f"kept_parts:{self.explain(msg)}" if job.meta.get("so_far") else msg)
         for n, (weight, make, place) in enumerate(job.chain):
             job.part, job.stage, job.step = f"{place + 1}/{job.of or len(job.chain)}", "starting", ""
             self._base = self._span = (before / whole, (before + weight) / whole)
@@ -442,7 +460,7 @@ class JobQueue:
             job.command, job.stage2 = steps["command"], steps.get("stage2") or []
             for cmd in steps.get("pre") or []:
                 if self._exec(job, cmd, parse=False) != 0 and job.status != "canceled":
-                    return self._fail(job, f"preparation failed: {next((x for x in reversed(job.log) if x), os.path.basename(str(cmd[0])))}")
+                    return failed(f"preparation failed: {next((x for x in reversed(job.log) if x), os.path.basename(str(cmd[0])))}")
                 if job.status == "canceled":
                     return self._finish(job)
             for i, cmd in enumerate(c for c in (job.command, job.stage2) if c):
@@ -455,9 +473,10 @@ class JobQueue:
                     return self._finish(job)
                 made = cmd[len(cmd) - cmd[::-1].index("-o")]
                 if code != 0 or not self._made(str(made)):
-                    return self._fail(job, self._tela_error(job, code))
+                    return failed(self._tela_error(job, code))
             if why := self._post(job, steps.get("post") or []):
-                return self._finish(job) if job.status == "canceled" else self._fail(job, why)
+                return self._finish(job) if job.status == "canceled" else failed(why)
+            self._keep()                                     # the finished part is noted, should the program be closed now
         job.part, job.stage = "", "saving"
         self._emit(job)
         if why := self._post(job):

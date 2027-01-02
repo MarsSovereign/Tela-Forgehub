@@ -288,6 +288,7 @@ export function useStory(x: {
     : <ExportDialog project={project} route={route} first={d.first} last={d.last} size={sizeNow()} onClose={() => setDialog(null)} onGo={exportFilm} />);
 
   return {
+    shotBefore: (id: string) => { const i = route?.ids.indexOf(id) ?? -1; return i < 0 ? undefined : next(i, -1); },
     voicesFirst, boardItems, importClip, route, cards, joins, dialogs, setDialog, film, setFilm, filmView, making, play, playTo, tools, send, setJoin, goFrom, regen, link, next, continueAfter, bridge, splitHere, setTrim, offTimeline,
     findings, notes, note, findingMenu, checkMenu, spot, editSound, makeMenu, frameMenu, gapMenu, soundMenu, setSounds, dropFile, renderRoute, pickRoute, redoItems, soundAfter,
     childCount: (k: Take) => (raw ? childrenOf(raw, k.id) : 0), isRenderError: (e: unknown) => e instanceof ApiError, keyOf: (k: string) => k as Key, fileKind,

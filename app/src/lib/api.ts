@@ -106,7 +106,7 @@ export interface Job {
   preview_n: number;
   preview_steps: { step: string; n: number }[];
   preview_info: string;
-  meta?: { after?: { shot: string; take: string }; part?: string; project?: string; shot?: string; stage?: string; result?: unknown; brief?: boolean; motion_of?: { shot: string; kind: string }; keyframe_of?: { shot: string; route: string; at: number }; model?: string; character?: { id: string; view: string } };
+  meta?: { after?: { shot: string; take: string }; part?: string; project?: string; shot?: string; stage?: string; result?: unknown; brief?: boolean; motion_of?: { shot: string; kind: string }; set?: string; walk?: unknown; /** of a set: the user's own pictures, the sides that are made into photographs, the sides that are taken large */ shoot?: boolean; real?: string[]; sides?: string[]; keyframe_of?: { shot: string; route: string; at: number }; model?: string; character?: { id: string; view: string } };
   status: "queued" | "running" | "done" | "failed" | "canceled";
   progress: number;
   stage: string;
@@ -165,7 +165,7 @@ export interface Recipe {
 
 export interface Voice { id: string; name: string; language?: string; desc?: string }
 export interface VoiceEngine { id: string; name: string; ready: boolean }
-export type Space = "create" | "image" | "sound" | "film" | "up" | "take" | "sheet";
+export type Space = "create" | "image" | "sound" | "film" | "up" | "take" | "sheet" | "floor";
 
 export interface LlmService { id: string; name: string; base: string; key: string; model: string }
 export interface SkillRef { path: string; files: string[]; on: boolean }
@@ -189,6 +189,7 @@ export interface Settings {
   spill_dir: string;
   ace_exe: string;
   voice_exe: string;
+  blender: string;
   audio_python: string;
   vocal_model: string;
   whisper_model: string;
@@ -240,7 +241,9 @@ export interface SystemInfo {
   gpu_holder: string | null;
 }
 
-export type CoreEvent = { type: "job"; job: Job; line?: string } | { type: "project"; id: string; what: string } | { type: "models" } | { type: "assistant"; id: string } | { type: "asks"; items: AskItem[] }
+/** Another program, or the assistant, wants a shot staged: the window does it, see create/direct.ts. */
+export interface StageAsk { type: "stage"; id: string; project: string; shot: string; wish: string; layout: string; film: boolean }
+export type CoreEvent = StageAsk | { type: "job"; job: Job; line?: string } | { type: "project"; id: string; what: string } | { type: "models" } | { type: "assistant"; id: string } | { type: "asks"; items: AskItem[] }
   | ({ type: "queue"; ids: string[] } & Pick<QueueState, "paused" | "order" | "expect">) | ({ type: "shutdown" } & ShutdownState) | { type: "left"; left: LeftJob[] };
 
 export const DEFAULT_PARAMS: GenParams = {

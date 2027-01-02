@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { cutList, GRID, joinedAt, moveCut, newClip, rolesIn, segPatch, type Seg } from "../create/segments";
+import { byShot, cutList, GRID, joinedAt, landing, moveCut, newClip, rolesIn, segPatch, type Seg } from "../create/segments";
 import { sharedParts } from "../create/story";
 import type { Project, Shot } from "../create/model";
 
@@ -7,6 +7,9 @@ const seg = (a: number, b: number, ctx = 0, hard = false): Seg => ({ a, b, ctx, 
 
 describe("a clip in parts", () => {
   const list = [seg(0, 68), seg(68, 131, 22), seg(131, 194, 0, true)];
+  it("parts belong to the shot they are cut from", () => {
+    expect(byShot(list).map((x) => x.map((y) => y.a))).toEqual([[0, 68], [131]]);
+  });
   it("cuts stay between their neighbours and are found again", () => {
     const cuts = cutList(list);
     expect(cuts.map((c) => c.hard)).toEqual([false, true]);
@@ -17,6 +20,11 @@ describe("a clip in parts", () => {
   });
   it("a painted frame belongs to the part it lies in", () => {
     expect(list.map((x) => rolesIn(["bg", "keyframe:0", "keyframe:100"], x))).toEqual([["bg", "keyframe:0", "other"], ["bg", "other", "keyframe:54"], ["bg", "other", "other"]]);
+  });
+  it("a part made again lands on the one behind it, as the core has it", () => {
+    const at = (a: number, b: number, ctx: number) => ({ a, b, ctx });
+    expect([landing(at(0, 102, 22), at(102, 192, 22)), landing(at(0, 100, 22), at(100, 190, 22)), landing(at(0, 51, 0), at(51, 141, 22)), landing(at(0, 46, 22), at(46, 136, 22))]).toEqual([34, 36, 22, 22]);
+    expect([landing(at(0, 102, 22), at(102, 192, 0)), landing(at(0, 102, 22), at(102, 122, 22)), landing(at(0, 102, 22), at(102, 112, 5))]).toEqual([0, 17, 0]);
   });
   it("a divided clip is made whole; another clip starts afresh", () => {
     expect(segPatch({ seg_mode: "fixed", seg_seconds: 5 }, list).duration_mode).toBe("full");

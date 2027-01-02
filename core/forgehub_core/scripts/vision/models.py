@@ -43,7 +43,7 @@ class People:
 
     def __init__(self, path: str):
         from fhm.ldm.sam3.detector import SAM3Model
-        self.path, sd = path, {}
+        self.path, self.said, sd = path, {}, {}
         for k, v in tensors(path).items():
             if ("language_backbone" in k and "resizer" not in k) or ".attn.freqs_cis" in k:
                 continue
@@ -76,7 +76,7 @@ class People:
         """The same for whatever the text names: one thing, or several with commas between them."""
         import words
         names = [x.strip() for x in text.replace("\uff0c", ",").split(",") if x.strip()][:8]
-        said = words.read(self.path, names, self.dev)
+        said = self.said[tuple(names)] = self.said.get(tuple(names)) or words.read(self.path, names, self.dev)
         out = []
         for emb, mask in said:                               # above .7 it is nearly always there; below, only when there is nothing better
             hits = self.find(frame, .5, (emb.to(self.kind), mask))

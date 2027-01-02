@@ -6,7 +6,7 @@ import type { Job } from "../lib/api";
 import { ClipEditor, CutButton } from "./ClipEditor";
 import { Lacking } from "./absent";
 import { Look, useFileMenu } from "./preview";
-import { baseName, DRAG, fileKind, fileUrl, joinRef, refTagOf, retag, splitRef, type Asset, type DragItem, type Params } from "./model";
+import { baseName, DRAG, fileKind, fileUrl, joinRef, refTagOf, retag, splitRef, type Asset, type DragItem, type Params, namedIn } from "./model";
 import { addCard, BEINGS, cardsOf, changeFile, changeUse, counted, fileOf, found, freeName, HARD, KEEP, KEEP0, ownersFor, quarrels, removeCard, renamed, saidOf, say, setSound, shortName, soundOf, useOf, USES, WHAT, type Card, type Media, type Said } from "./material";
 import { Check, Field, FormCtx, Model, moved, Num, OwnGrid, ownFiles, SharedRef, Slot, useForm, useOrder } from "./ShotForm";
 import { Wave } from "./Timeline";
@@ -27,7 +27,7 @@ export function Materials() {
   const [open, setOpen] = useState<{ card?: Card; kind: Media; file?: string } | null>(null);
   const show = (c: Card | { kind: Media; file?: string }) => { if ("role" in c && c.role === "face") return face?.(); setOpen("role" in c ? { card: c, kind: c.kind } : c); };
   const n = counted(p, shared, joined), bad = quarrels(p, { shared, joined, taken: (f) => isControl(project.assets, f) });
-  const cast = (project.characters ?? []).filter((c) => String(p.prompt ?? "").includes(`@${c.name}`)).length;
+  const cast = namedIn(p.prompt, project.characters).length;
   const parts = [...(joined.head ? [say_(t, "now.join")] : []), ...n.map(([k, x]) => say_(t, `n.${k}`, { n: x })), ...(cast ? [say_(t, "n.cast", { n: cast })] : []), ...((p.refmods ?? []).length ? [`RefMod × ${p.refmods.length}`] : [])];
   return <Opens.Provider value={show}>
     <div className="mat-now"><b>{say_(t, "now")}</b>{parts.length ? parts.join(" + ") : say_(t, "now.text")}</div>

@@ -1,7 +1,7 @@
-import { useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
+import { lazy, Suspense, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { Group, Panel, Separator } from "react-resizable-panels";
 import { LiveFloat } from "./LiveFloat";
-import { ApiError, type Core, type Job, type ModelIndex, type QueueState, type Space } from "../lib/api";
+import { ApiError, type Core, type Job, type ModelIndex, type QueueState, type Space, type StageAsk } from "../lib/api";
 import { pickFiles, pickSavePath, reveal } from "../lib/files";
 import { MaskPainter } from "../components/MaskPainter";
 import { useT, type Key } from "../i18n";
@@ -15,13 +15,16 @@ import { ShotForm, type FormApi } from "./ShotForm";
 import { CutPanel, JoinBox, SeamPanel } from "./Panels";
 import { ProjectCards, ProjectSetup, type SetupPage } from "./ProjectSetup";
 import { beats, planFor, SEP, tidy, windowsOn } from "./windows";
-import { newClip, rolesIn, type Seg } from "./segments";
+import { byShot, newClip, rolesIn, type Seg } from "./segments";
 import { RedoParts } from "./ClipEditor";
 import { isAbsent, Lacking, LibraryCtx } from "./absent";
 import { addCard, freeName, named, noteMaterial, ofMode, saidOf, say as sayOf, unnamed } from "./material";
 import { Begin, Steps, type Way } from "./Start";
-import { briefOf, sharable, sharedOf, currentTake, FPS, framesOf, forRoute, sceneRefs, sharedParts, spanOf, under, usersOf, withScene, besideOf } from "./story";
+import { briefOf, sharable, sharedOf, currentTake, FPS, framesOf, forRoute, sceneRefs, sharedParts, spanOf, under, usersOf, withScene, besideOf, standIn, standsAs } from "./story";
 import { CharacterDialog, RefmodDialog } from "./Characters";
+import { layoutOf } from "./PlaceMake";
+import { saidSides, setOf } from "./places";
+import { sizeLike } from "./floor";
 import { readable } from "../lib/errors";
 import { FaceMotionDialog } from "./FaceMotion";
 import { clipOf, motionOf } from "./Motion";
@@ -38,6 +41,8 @@ import { useFilms } from "./useFilms";
 import { AssistantPanel } from "./Assistant";
 import { ManualPanel } from "./Manual";
 import { pageFor } from "./manualPages";
+import { guideOf, movesOf, useFloor, type ForShot, type From } from "./useFloor";
+import { markOf } from "./floor";
 import { Gallery, type Result } from "./Gallery";
 import { useSounds } from "./useSounds";
 import { useStory } from "./useStory";
@@ -50,6 +55,7 @@ import { Ask, DropButton, HwFloat, Menu, Modal, PanelHead, Tabs, Thumb, type Men
 import "./create.css";
 
 type Defaults = { video: Params; swap: Params; upscale: Params; image: Params; image_sizes: Record<string, Record<string, string>> };
+const LayPlaces = lazy(() => import("./FloorPage").then((m) => ({ default: m.Places })));
 const PROJECT_KEY = "fh.project";
 const VIEW0 = { left: true, right: true, bottom: true, hw: true, live: true };
 type Tab = "shot" | "takes" | "cut" | "seam" | "project";
@@ -58,9 +64,9 @@ function stored<T>(key: string, init: T): T {
   try { return { ...init, ...JSON.parse(localStorage.getItem(key) ?? "{}") }; } catch { return init; }
 }
 
-export function Studio({ core, connected, jobs, queue, projectEvent, talk, models, topRight, spaces, space, setSpace, onModels, openModels, say, fail }: {
-  core: Core; connected: boolean; jobs: Job[]; queue: QueueState; projectEvent: { id: string; n: number }; talk: number; models: ModelIndex | null;
-  topRight: React.ReactNode; spaces: React.ReactNode; space: Space; setSpace: (s: Space) => void; onModels: (m: ModelIndex) => void; openModels: () => void; say: (m: string) => void; fail: (e: unknown) => void;
+export function Studio({ core, staging: wanted, connected, jobs, queue, projectEvent, talk, models, topRight, spaces, space, setSpace, onModels, openModels, openPaths, say, fail }: {
+  core: Core; /** what another program wants staged */ staging: StageAsk | null; connected: boolean; jobs: Job[]; queue: QueueState; projectEvent: { id: string; n: number }; talk: number; models: ModelIndex | null;
+  topRight: React.ReactNode; spaces: React.ReactNode; space: Space; setSpace: (s: Space) => void; onModels: (m: ModelIndex) => void; openModels: () => void; openPaths: () => void; say: (m: string) => void; fail: (e: unknown) => void;
 }) {
   const t = useT();
   const [pid, setPid] = useState(() => localStorage.getItem(PROJECT_KEY) || "scratch");
@@ -86,7 +92,7 @@ export function Studio({ core, connected, jobs, queue, projectEvent, talk, model
   const [redoing, setRedoing] = useState<{ shot: Shot; take: Take } | null>(null);
   const [painting, setPainting] = useState<number | null>(null);      // the window that paints a frame of a swap: which one
   const [facing, setFacing] = useState<string | null>(null);          // the face motion window: null = closed, else the video dropped on its box
-  const [person, setPerson] = useState<Partial<Character> | null>(null);
+  const [person, setPerson] = useState<Partial<Character> | null>(null), [laying, setLaying] = useState<Character | null>(null);
   const [refmod, setRefmod] = useState<Params | null>(null);
   const [mask, setMask] = useState<{ src: string; mask?: string; save: (file: string) => void } | null>(null);
   const [cutting, setCutting] = useState(false);
@@ -256,12 +262,12 @@ export function Studio({ core, connected, jobs, queue, projectEvent, talk, model
   }, []);
 
   // ---- rendering ----------------------------------------------------------------------------------
-  const render = async (s: Shot, final: boolean, extra: { overrides?: Params; parent?: string; stage?: string; confirmed?: boolean; plain?: boolean; of?: string; go?: { take: string; denoise?: number }; redo_parts?: { take: string; parts: number[] } } = {}): Promise<void> => {
+  const render = async (s: Shot, final: boolean, extra: { overrides?: Params; parent?: string; stage?: string; confirmed?: boolean; plain?: boolean; of?: string; go?: { take: string; denoise?: number }; redo_parts?: { take: string; parts: number[] }; parts?: { take: string; rest: boolean } } = {}): Promise<void> => {
     const route = ridRef.current;                              // what was on screen at the click, whatever is picked while it saves
     await flush();
     const p = { ...fullOf(s), ...(extra.overrides ?? {}) };
     const body = {
-      route, plain: extra.plain ?? false, ...(extra.of ? { of: extra.of } : {}), ...(extra.go ? { go: extra.go } : {}), ...(extra.redo_parts ? { redo_parts: extra.redo_parts } : {}),
+      route, plain: extra.plain ?? false, ...(extra.of ? { of: extra.of } : {}), ...(extra.go ? { go: extra.go } : {}), ...(extra.redo_parts ? { redo_parts: extra.redo_parts } : {}), ...(extra.parts ? { parts: extra.parts } : {}),
       stage: extra.stage ?? (final ? "final" : "draft"), parent: extra.parent ?? "", confirmed: extra.confirmed ?? false,
       scale: final || extra.overrides ? 1 : Number(p._draft) || 1, overrides: { ...(extra.overrides ?? {}), video_submode: extra.overrides?.video_submode ?? modeOf(p) },
     };
@@ -284,7 +290,7 @@ export function Studio({ core, connected, jobs, queue, projectEvent, talk, model
     } else if (d?.reminders?.length) setRemind({ list: d.reminders, go: again });
     else {
       const [code, name] = (e instanceof Error ? e.message : String(e)).split(":");
-      if (["join_mode", "no_take", "short_take", "take_gone", "no_seam", "no_next", "no_face", "no_lines", "no_voice"].includes(code)) say(t(`cannot.${code}` as Key, { n: name ?? "" })); else fail(e);
+      if (["join_mode", "no_take", "short_take", "take_gone", "parts_changed", "no_seam", "no_next", "no_face", "no_lines", "no_voice"].includes(code)) say(t(`cannot.${code}` as Key, { n: name ?? "" })); else fail(e);
     }
   };
   const finish = (s: Shot, k: Take) => {
@@ -296,6 +302,9 @@ export function Studio({ core, connected, jobs, queue, projectEvent, talk, model
   };
   /** On from a version that was stopped on the way: the steps that are left, or its picture worked over. */
   const goOn = (s: Shot, k: Take, denoise = 0) => render(s, true, { stage: k.stage === "draft" ? "draft" : "final", go: { take: k.id, denoise } });
+  /** On from a version that has only its first parts: the next one, or all that are left; or its last one once more. */
+  const nextPart = (s: Shot, k: Take, rest: boolean) => render(s, k.stage === "final", { parent: k.id, parts: { take: k.id, rest } });
+  const lastPart = (s: Shot, k: Take) => render(s, k.stage === "final", { parent: k.id, redo_parts: { take: k.id, parts: [k.segs!.length - 1] } });
   const goOver = (s: Shot, k: Take) => setAsk({ title: t("half.overAsk"), initial: "0.35", onDone: (v) => { const d = Number(v); if (d > 0 && d < 1) void goOn(s, k, d); else say(t("half.overBad")); } });
   const again = (s: Shot, k: Take) => render(s, k.stage !== "draft", { stage: k.stage === "draft" ? "draft" : "final", parent: k.parent, of: k.id, overrides: { ...k.params, seed: -1 } });
   const showCommand = async (s: Shot) => {
@@ -311,12 +320,12 @@ export function Studio({ core, connected, jobs, queue, projectEvent, talk, model
 
   // The answer goes to the shot it was asked for, also when another one is open by then.
   // Several bodies: one question for each part of a clip, the answers stand one after the other.
-  const askWriter = async (s: Shot, what: string, body: Params | (() => Promise<Params[]>), take_: (r: Params) => Params, note?: (r: Params) => string) => {
+  const askWriter = async (s: Shot, what: string, body: Params | (() => Promise<Params[]>), take_: (r: Params, all: Params[]) => Params, note?: (r: Params) => string) => {
     setWriting((w) => [...w, s.id]);
     try {
       const asks = typeof body === "function" ? await body() : [body], got: Params[] = [];
       for (let i = 0; i < asks.length; i += 4) got.push(...await Promise.all(asks.slice(i, i + 4).map((b: Params) => core.req<Params>("POST", `/api/projects/${encodeURIComponent(pid)}/${what === "cuts" ? "cuts" : `write/${what}`}`, b))));
-      const r = got.length > 1 ? { ...got[0], prompt: got.map((x) => String(x.prompt ?? "").trim()).join(SEP) } : got[0], patch = take_(r);
+      const r = got.length > 1 ? { ...got[0], prompt: got.map((x) => String(x.prompt ?? "").trim()).join(SEP) } : got[0], patch = take_(r, got);
       if (shotRef.current === s.id) edit(s.id, patch);
       else await op("update_shot", { id: s.id, params: patch, route: ridRef.current });
       say(`${s.name} · ${note?.(r) || t(r.h3_validation?.ok === false ? "ai.form" : "ai.done")}`);
@@ -381,8 +390,21 @@ export function Studio({ core, connected, jobs, queue, projectEvent, talk, model
   const describe = (s: Shot, p: Params, what: "role" | "target") => {
     const role = what === "role";
     if (!(role ? p.role_image : p.guide_video)) return say(t(role ? "ai.needRole" : "ai.needGuide"));
-    void askWriter(s, "describe", role ? { role_image: p.role_image } : { guide_video: p.guide_video },
+    void askWriter(s, "describe", role ? { role_image: p.role_image, ...(motionOf(p) === "swap" ? { only: "face" } : {}) } : { guide_video: p.guide_video },
       (x) => (role ? { role_desc: x.role_desc, char_type: x.char_type, is_turnaround: x.is_turnaround } : { target_desc: x.target_desc, _shot_note: x.shot_note }), (x) => (role ? x.crop_warning : x.shot_note));
+  };
+  /** The clothes for a swap by blurring: those of the picture, or those of the clip, once for every shot of it, so its parts all say the same. */
+  const readWear = (s: Shot, p: Params) => {
+    if ((p.swap_scope || "outfit") === "outfit") {
+      if (!p.role_image) return say(t("ai.needRole"));
+      return void askWriter(s, "describe", { role_image: p.role_image, only: "wear" }, (x) => ({ swap_wear: x.wear }));
+    }
+    if (!p.guide_video) return say(t("ai.needGuide"));
+    let shots: Seg[][] = [];
+    void askWriter(s, "describe", async () => {
+      shots = byShot((await lookAtClip(p)).segs);
+      return shots.map((x) => ({ guide_video: p.guide_video, only: "wear", start: x[0].from, seconds: Number((x[x.length - 1].to - x[0].from).toFixed(3)) }));
+    }, (_, all) => ({ swap_wear: shots.flatMap((x, i) => x.map((_y, j) => (j ? "" : String(all[i]?.wear ?? "")))).join(SEP).replace(/(\n\|\|\n)+$/, "") }));
   };
   const polishSwap = (s: Shot, p: Params) => {
     const editing = p.swap_engine === "viggle_edit" && (!p._swap_place || p.prompt_style === "h3_6section"), text = String(p.custom_prompt || (editing ? "" : p.role_desc) || "").trim();
@@ -408,17 +430,20 @@ export function Studio({ core, connected, jobs, queue, projectEvent, talk, model
     void core.req<{ llm_auto_analyze: boolean; llm_services: { base: string }[] }>("GET", "/api/settings").then((x) => { if (x.llm_auto_analyze && x.llm_services.some((y) => y.base)) describe(s, { ...p, ...patch }, what === "role_image" ? "role" : "target"); }).catch(() => {});
   };
 
-  /** `as`: turns the new shot into one of its kinds. */
-  const newShot = async (scene?: string, as?: (p: Params) => Params) => {
+  const selected = shot;
+  /** `as`: turns the new shot into one of its kinds. like: whose settings it takes, if not the selected one's. quiet: what is selected stays. */
+  const newShot = async (scene?: string, as?: (p: Params) => Params, place: Record<string, unknown> = {}, more: { like?: Shot; quiet?: boolean } = {}) => {
+    const shot = more.like ?? selected;
     await flush();
     const n = Object.keys(project?.shots ?? {}).length + 1;
     // a new shot starts from the settings in use: same model, size and sampling; empty content
-    const now = shot ? paramsOf(shot) : {}, from = isSwap(now) ? { ...now, ...toKind(now, "gen") } : now;
+    const now = shot ? paramsOf(shot) : {}, gen = isSwap(now) ? { ...now, ...toKind(now, "gen") } : now, from = now._floor?.file && now.control_media === now._floor.file ? Object.fromEntries(Object.entries(gen).filter(([k]) => !k.startsWith("controlnet"))) : gen;      // a depth video steers its own shot only
     const keep = shot ? Object.fromEntries(Object.entries(from).filter(([k, v]) => !CONTENT.has(k) && JSON.stringify(v) !== JSON.stringify(defaults?.video[k]) && !(from._shared && k in sharedOf(project!, shot.scene).params && !(from._own ?? []).includes(k)))) : { _shared: true };
     const at = scene ?? route?.scene, on = !as && project?.defaults?.join && route && route.scene === at && route.ids.length ? { join: { head: project.defaults.join } } : {};
     const last = !as && project?.defaults?.keep_refs && route?.scene === at ? project.shots[route?.ids[route.ids.length - 1] ?? ""] : undefined, refs = last ? materialOf(paramsOf(last)) : {};
-    const id = await op("add_shot", { name: t("shot.default", { n }), params: as ? { ...keep, ...as({ ...defaults?.video, _mode: "auto", ...keep }) } : { ...keep, ...refs, _mode: "gen" }, ...(scene ? { scene } : {}), ...on });
-    if (typeof id === "string") selectShot(id);
+    const id = await op("add_shot", { name: t("shot.default", { n }), params: as ? { ...keep, ...as({ ...defaults?.video, _mode: "auto", ...keep }) } : { ...keep, ...refs, _mode: "gen" }, ...(scene ? { scene } : {}), ...on, ...place });
+    if (typeof id === "string" && !more.quiet) selectShot(id);
+    return typeof id === "string" ? id : undefined;
   };
 
   // ---- what the monitor shows ------------------------------------------------------------------------
@@ -463,15 +488,45 @@ export function Studio({ core, connected, jobs, queue, projectEvent, talk, model
     render: (s, route) => void core.req<Job>("POST", `/api/projects/${encodeURIComponent(pid)}/shots/${s.id}/render`, { stage: "draft", route, confirmed: true }).then((j) => say(t("ui.queued", { n: j.title }))).catch((e) => onRenderError(e, () => {}, s.id)) });
   const ups = useUpscale({ core, pid, project, models, defaults: defaults?.upscale, shown: asset, show: (a) => { if (space === "up") { clearFilm.current(); setB(null); setAsset(a); setMode((m) => (m === "multi" ? "single" : m)); } }, enter: () => setSpace("up"),
     importFiles: () => pickFiles("media", true).then(importPaths), uploadFiles, pick, drop, setText, say, fail });
+  const stageTake = useRef((_clip: string | string[]) => {});
   const els = useElements({ core, pid, project, jobs, models, shown: asset, show: (a) => { if (space === "take") { clearFilm.current(); setB(null); setAsset(a); setMode("single"); } }, enter: () => setSpace("take"), clear: () => { if (space === "take") { setB(null); setAsset(null); } }, pick, drop, sound: sounds.send,
     give: (as) => { setAsset(null); setSpace("create"); if (shot) { edit(shot.id, as(paramsOf(shot))); setTab("shot"); say(t("el.given", { n: shot.name })); } else void newShot(undefined, (q) => ({ ...q, ...as(q) })); },
+    stage: (clip) => { setAsset(null); stageTake.current(clip); }, moves: useMemo(() => movesOf(project, (c) => t(`fl.take.${c}` as never)), [project?.assets, t]),
     menuOf: (a) => menuOf.current(a), openMenu: (e, items, title) => { const r = e.currentTarget.getBoundingClientRect(); setMenu({ x: r.left, y: r.top - 8, items, title }); }, say, fail });
   const sheets = useSheet({ core, pid, project, models, defaults: defaults?.image, pictures: pics.p, on: space === "sheet", shown: asset, show: (a) => { if (space === "sheet") { clearFilm.current(); setB(null); setAsset(a); setMode("single"); } }, enter: () => setSpace("sheet"),
     pick, drop, asCharacter: (file) => setPerson({ refs: [file] }), menuOf: (a) => menuOf.current(a), openMenu: (e, items, title) => { const r = e.currentTarget.getBoundingClientRect(); setMenu({ x: r.left, y: r.top - 8, items, title }); }, setText, say, fail });
-  const still = space === "image", loud = space === "sound", whole = space === "film", up = space === "up", taking = space === "take", carding = space === "sheet", other = still || loud || whole || up || taking || carding;       // not the shots and their timeline
+  const fromOf = (s: Shot | null | undefined) => { const p = s ? paramsOf(s) : {}, x = p._floor as From | undefined; return x && ((p.ref_items ?? []) as string[]).some((y) => splitRef(y).file === x.file) || (x && p.control_media === x.file) ? x : undefined; };
+  const forShot = (s: Shot, c: Character | undefined): ForShot => {
+    const q = fullOf(s), m = /^(\d+)x(\d+)$/.exec(q.aspect === "custom" ? String(q.size ?? "") : ""), r = /^(\d+):(\d+)$/.exec(String(q.aspect ?? "")), [w, h] = (m ?? r ?? ["", "16", "9"]).slice(1).map(Number);
+    return { id: s.id, name: s.name, seconds: Math.max(1, Math.min(20, Number(q.seconds) || 5)), size: sizeLike(w, h), people: namedIn(q.prompt, project?.characters).filter((y) => !y.kind), side: c && saidSides(q, c)?.[0] };
+  };
+  const floors = useFloor({ core, pid, project, on: space === "floor", shot, op, reload, enter: () => setSpace("floor"), openMenu: setMenu, say, fail,
+    from: (s) => (s ? { own: fromOf(s), head: joinsOf(s.id).held[0], tail: joinsOf(s.id).held[1], before: fromOf(story.shotBefore(s.id)), noNet: ((p) => !/^(|off|none)$/.test(String(p.latent_upscaler ?? "off")) || !!p.extend_clip || windowsOn(p, modeOf(p)))(fullOf(s)) } : { head: 0, tail: 0, noNet: false }),
+    placeOf: (s, wish) => namedIn(`${wish}\n${fullOf(s).prompt ?? ""}`, project?.characters).find((c) => c.kind === "place"), forShot: (s, c) => forShot(s, c), route: project?.current_route ?? "",
+    jobs, jobText: (j) => jobStep(t, j), nets: ((models as unknown as Record<string, { name: string }[]> | null)?.controlnet ?? []).map((m) => m.name), edit: (c) => setPerson(c), extract: (who) => els.forStage(who), words: (s) => { const p = s ? paramsOf(s) : {}; return (guideOf(p)?.[1] ?? String(p.prompt ?? "")).trim(); }, back: () => { setAsset(null); setSpace("create"); setTab("shot"); },
+    give: async (as, how, id, stay, after, name) => {
+      const to = id ? project?.shots[id] : undefined, scene = to?.scene ?? route?.scene, before = (s: Shot | undefined, p: Params) => (project && (s || scene) ? sceneRefs(project, s ?? ({ scene } as Shot), p) : []);
+      // what the project shares would otherwise win over the shape and the control that go with the guide
+      const mine = (p: Params, patch: Params): Params => { const all = p._shared && project && scene ? sharedOf(project, scene).params : {}, keys = Object.keys(patch).filter((k) => k in all && sharable(k, CONTENT)); return keys.length ? { ...patch, _own: [...new Set([...(p._own ?? []), ...keys])] } : patch; };
+      if (how !== "new" && !to) { say(t("fl.shotGone")); return undefined; }                 // it was deleted meanwhile; the video is among the media
+      if (!stay) { setAsset(null); setSpace("create"); }
+      if (to && how === "shot") { edit(to.id, mine(paramsOf(to), as(paramsOf(to), before(to, paramsOf(to))))); if (!stay) { if (to.id !== shotId) selectShot(to.id); setTab("shot"); } await flush(); say(t("fl.given", { n: to.name })); return to.id; }
+      const beside = after ? project?.shots[after] : undefined, like = to ?? beside;
+      const made = await newShot(like?.scene, (q) => ({ ...q, ...mine(q, as(q, before(undefined, q))) }), to && how === "on" ? { after: to.id, join: { head: 22 } } : beside ? { after: beside.id, ...(name ? { name } : {}) } : {}, { like, quiet: stay });
+      if (!stay) setTab("shot"); say(t("fl.givenNew")); return made;
+    } });
+  stageTake.current = floors.takeIn;
+  const staged = useRef("");
+  useEffect(() => {
+    if (!wanted || wanted.project !== pid || project?.id !== pid || staged.current === wanted.id) return;
+    staged.current = wanted.id;
+    const tell = (x: Record<string, unknown>) => core.req<{ ok: boolean }>("POST", "/api/stage/answer", { id: wanted.id, ...x }).catch(() => undefined);
+    void tell({}).then((r) => (r?.ok ? floors.serve({ ...wanted }).then((x) => tell(x), (e) => tell({ error: e instanceof Error ? e.message : String(e) })) : undefined));          // not when nobody waits for it any more
+  }, [wanted, pid, project?.id]);          // eslint-disable-line react-hooks/exhaustive-deps
+  const still = space === "image", loud = space === "sound", whole = space === "film", up = space === "up", taking = space === "take", carding = space === "sheet", staging = space === "floor", other = still || loud || whole || up || taking || carding || staging;       // not the shots and their timeline
   const view: View | null = !project ? null : story.filmView && !other ? story.filmView : asset ? { url: fileUrl(core, project, asset.file), file: asset.file, caption: asset.name, info: asset.size } : shot && take && !other ? viewOf(shot, take)
     : taking && els.file ? { url: fileUrl(core, project, els.file), file: els.file, caption: project.assets.find((a) => a.file === els.file)?.name ?? baseName(els.file) }
-    : shot?.board && !other ? { url: fileUrl(core, project, shot.board), file: shot.board, caption: `${shot.name} · ${t("board.title")}` } : null;
+    : shot && standIn(shot) && !other ? { url: fileUrl(core, project, standIn(shot)), file: standIn(shot), caption: `${shot.name} · ${t(standsAs(shot))}` } : null;
   const at = shot && take ? shot.takes.findIndex((k) => k.id === take.id) : -1;
   const before = shot && !asset && at >= 0 ? shot.takes[at - 1] ?? shot.takes[at + 1] : undefined;      // nothing picked to compare with: the version before
   const from = taking ? els.before(asset) : null, source = from && { ...from, url: fileUrl(core, project!, from.file) };
@@ -598,7 +653,8 @@ export function Studio({ core, connected, jobs, queue, projectEvent, talk, model
     { label: t("act.again"), help: t("act.againHelp"), on: () => void again(s, k) },
     ...(!s.clip && k.kind === "video" && story.route?.ids.includes(s.id) ? [{ label: t("tree.regen"), help: t("tree.regen.h"), on: () => void again2(s, k) }] as MenuItem[] : []),
     ...(k.kind === "image" ? [...pics.items(k.file), "-"] as MenuItem[] : []),
-    ...((k.segs?.length ?? 0) > 1 ? [{ label: t("sw.redo.menu"), help: t("sw.redo.menu.h"), on: () => { selectShot(s.id); setPeek(k.id); setRedoing({ shot: s, take: k }); } }] as MenuItem[] : []),
+    ...(k.segs_of ? [{ label: t("parts.next"), help: t("parts.next.h"), on: () => void nextPart(s, k, false) }, { label: t("parts.rest"), help: t("parts.rest.h"), on: () => void nextPart(s, k, true) }] as MenuItem[] : []),
+    ...((k.segs?.length ?? 0) > 0 ? [{ label: t("sw.redo.menu"), help: t("sw.redo.menu.h"), on: () => { selectShot(s.id); setPeek(k.id); setRedoing({ shot: s, take: k }); } }] as MenuItem[] : []),
     ...(k.half ? [{ label: t("half.go"), help: t("half.go.h"), on: () => void goOn(s, k) }, { label: t("half.over"), help: t("half.over.h"), on: () => goOver(s, k) }] : []),
     ...(k.kind === "video" ? [{ label: t("act.finish2"), help: t("act.finishHelp"), on: () => void finish(s, k) }, { label: t("act.upscale2"), on: () => setUpscale({ shot: s, take: k, p: { ...defaults?.upscale } }) }, { label: t("up.toPage"), on: () => ups.send([k.file]) }, { label: t("el.menu"), help: t("el.menu.h"), on: () => els.send(k.file) },
       { label: t("act.face"), help: t("act.face.h"), on: () => { const { width: _w, height: _h, source_clip: _s, upscale: _u, ...rest } = k.params; selectShot(s.id); setTab("shot"); edit(s.id, { ...rest, ...toKind({ ...rest, video_submode: "standard", _mode: "standard" }, "edit", "inpaint"), audio_mode: "auto", canvas_path: k.file, mask_path: "", facefix: true, ...PLAIN }); setMissing(["mask_path"]); } }, ...story.redoItems(s, k), "-", ...story.frameMenu(s, k)] as MenuItem[] : []),
@@ -770,7 +826,7 @@ export function Studio({ core, connected, jobs, queue, projectEvent, talk, model
     ...routeRender,
     { label: t("act.finishAll"), help: t("act.finishAllHelp"), disabled: all.some((s) => currentTake(s)?.stage === "draft" && currentTake(s)?.kind === "video") ? undefined : t("act.finishAll.none"), on: () => void each((s) => finish(s, currentTake(s)!), all.filter((s) => currentTake(s)?.stage === "draft" && currentTake(s)?.kind === "video")) },
     { label: t("act.allFinals"), help: t("act.allFinals.h"), disabled: route?.ids.length ? undefined : t("tl.empty"), on: () => route && void story.renderRoute(route, "all", true) },
-    "-", scoreItem, { label: `${t("pub.title")}…`, help: t("pub.h"), disabled: route?.ids.length ? undefined : t("tl.empty"), on: () => story.setDialog({ kind: "publish" }) }, { label: `${t("export.title")}…`, disabled: story.cards.some((c) => c.take || c.shot.board) ? undefined : t("menu.disabled.noTake"), on: () => story.setDialog({ kind: "export" }) },
+    "-", scoreItem, { label: `${t("pub.title")}…`, help: t("pub.h"), disabled: route?.ids.length ? undefined : t("tl.empty"), on: () => story.setDialog({ kind: "publish" }) }, { label: `${t("export.title")}…`, disabled: story.cards.some((c) => c.take || standIn(c.shot)) ? undefined : t("menu.disabled.noTake"), on: () => story.setDialog({ kind: "export" }) },
     "-", { label: t("act.cancelAll"), danger: true, disabled: active.length ? undefined : t("queue.empty"), on: () => void core.req("POST", "/api/queue", { clear: "waiting" }).then(() => active.filter((j) => j.status === "running").forEach((j) => void cancel(j.id))).catch(fail) },
   ];
   const toggle = (k: keyof typeof VIEW0) => setPanels((v) => ({ ...v, [k]: !v[k] }));
@@ -782,9 +838,11 @@ export function Studio({ core, connected, jobs, queue, projectEvent, talk, model
   ];
   const history = async (dir: "undo" | "redo") => {
     await flush();
+    await floors.flush();
     try { setProject((await core.req<{ project: Project }>("POST", `/api/projects/${encodeURIComponent(pid)}/${dir}`)).project); } catch (e) { fail(e); }
   };
 
+  const floorAt = fromOf(shot), floorOf = floorAt ? (project?.floors ?? []).filter((f) => f.id === floorAt.floor).map((f) => { const c = f.cams.find((y) => y.id === floorAt.cam); return { f, c, old: !!c && !!floorAt.mark && markOf(f, c) !== floorAt.mark }; })[0] : undefined;
   const openBook = () => setBook((b) => (b ? null : { to: pageFor({ space, tab, lower, kind: shot ? kindOf(paramsOf(shot)) : "gen", empty: !Object.keys(raw?.shots ?? {}).length }), n: Date.now() }));
 
   // ---- keyboard ------------------------------------------------------------------------------------------
@@ -797,7 +855,7 @@ export function Studio({ core, connected, jobs, queue, projectEvent, talk, model
       if (k === "f1") return hit(openBook);
       if (e.ctrlKey && k === "a" && (!typing || el.tagName === "SELECT")) e.preventDefault();            // not the whole window in blue
       if (ask || remind || text || upscale || mask || library || workflow || person || refmod || story.dialogs || sounds.dialogs) return;
-      if (e.ctrlKey && k === "enter") return hit(() => { if (still) void pics.render(); else if (up) void ups.render(); else if (taking) void els.render(); else if (carding) sheets.render(); else if (loud) sounds.render(); else if (whole) films.all(); else if (shot) void render(shot, e.shiftKey); });
+      if (e.ctrlKey && k === "enter") return hit(() => { if (staging) floors.hand(shot ? "shot" : "new"); else if (still) void pics.render(); else if (up) void ups.render(); else if (taking) void els.render(); else if (carding) sheets.render(); else if (loud) sounds.render(); else if (whole) films.all(); else if (shot) void render(shot, e.shiftKey); });
       if (e.ctrlKey && e.shiftKey && k === "h") return hit(() => toggle("hw"));
       if (e.ctrlKey && k === "b") return hit(() => toggle(e.altKey ? "right" : "left"));
       if (e.ctrlKey && k === "j") return hit(() => toggle("bottom"));
@@ -805,6 +863,7 @@ export function Studio({ core, connected, jobs, queue, projectEvent, talk, model
       if (typing || document.querySelector(".modal-back")) return;          // a dialog a form opened itself: its keys are its own
       if (e.ctrlKey && k === "z") return hit(() => void history(e.shiftKey ? "redo" : "undo"));
       if (e.ctrlKey && k === "y") return hit(() => void history("redo"));
+      if (staging && !menu && floors.key(e, k)) return e.preventDefault();
       if (e.ctrlKey || e.altKey) return;
       if (e.shiftKey && k === "f") return hit(() => setFocus((f) => !f));
       if (loud && k === " ") return hit(sounds.toggle);
@@ -845,7 +904,16 @@ export function Studio({ core, connected, jobs, queue, projectEvent, talk, model
   // model, size and sampling of this shot, as the project's
   const ofShot = () => Object.fromEntries(Object.entries(fullOf(shot!)).filter(([k]) => sharable(k, CONTENT) && k !== "seconds"));
   const setEdit = (patch: Params) => void op("update_card", { route: route?.id, shot: shot?.id, edit: patch });
+  /** From a shot to the stage, in the place it names. A place that is only a picture so far gets a plain layout first. */
+  const stageIn = async (c: Character) => {
+    if (!shot || !sp || !project) return;
+    if (floorOf?.f.place === c.id && (floorOf.f.set ?? "") === (setOf(project, c)?.id ?? "")) { floors.open(floorOf.f.id, floorOf.c?.id); return setSpace("floor"); }
+    if (!(c.grade === "fine" && (project.sets ?? []).some((s) => s.id === c.set && s.glb)) && !c.layout) return setLaying(c);
+    await flush();
+    await floors.playIn(c, forShot(shot, c));
+  };
   const form: FormApi | null = shot && sp ? {
+    places: { stage: (c) => void stageIn(c), edit: (c) => setPerson(c), staged: floorOf?.f.place ? { place: floorOf.f.place, fine: !!floorOf.f.set } : undefined },
     core, project, models, recipes: recipes.filter((r) => r.kind !== "image"), p: sp, missing, pick, pickAll, shared: sceneRefs(project, shot, sp), mode: isSwap(sp) ? "swap" : modeOf(fullOf(shot)), joined: joinsOf(shot.id),
     sharedParts: sharedParts(project, route ?? undefined, shot.id, paramsOf), sharedSound: sp._shared ? shares.audio_file : "",
     // a setting that comes from the scene becomes the shot's own once it is changed here
@@ -884,7 +952,7 @@ export function Studio({ core, connected, jobs, queue, projectEvent, talk, model
       })().catch(fail),
     },
     swap: {
-      watch: () => watchSwap(shot, sp), polish: () => polishSwap(shot, sp), cuts: () => findCuts(shot, sp), describe: (what) => describe(shot, sp, what), people: () => seePeople(shot, sp),
+      watch: () => watchSwap(shot, sp), polish: () => polishSwap(shot, sp), cuts: () => findCuts(shot, sp), describe: (what) => describe(shot, sp, what), wear: () => readWear(shot, sp), people: () => seePeople(shot, sp),
       paint: setPainting, still: jobs.find((j) => (j.status === "queued" || j.status === "running") && j.meta?.keyframe_of?.shot === shot.id && j.meta.keyframe_of.at === 0)?.id ?? "", put: (what, file) => putSwap(shot, sp, what, file),
       template: () => void core.req<{ prompt: string }>("POST", "/api/swap/template", sp).then((r) => edit(shot.id, { custom_prompt: r.prompt })).catch(fail),
       newRefmod: () => setRefmod({ refs: sp.role_image ? [splitRef(sp.role_image).file] : [], concept: "character" }), openModels,
@@ -894,7 +962,7 @@ export function Studio({ core, connected, jobs, queue, projectEvent, talk, model
   } : null;
   /** The newest render of this shot stopped between its two passes: said where the settings are. */
   const lastJob = shot ? jobs.filter((j) => j.meta?.shot === shot.id).sort((a, b) => b.created - a.created)[0] : undefined;
-  const firstKept = lastJob?.status === "failed" && lastJob.error.startsWith("kept_latent:") ? readable(lastJob.error, t) : "";
+  const firstKept = lastJob?.status === "failed" && /^kept_(latent|parts):/.test(lastJob.error) ? readable(lastJob.error, t) : "";
   const seamAt = seam && route ? route.ids.indexOf(seam) : -1, seamPrev = seamAt > 0 && route ? besideOf(project, route, seamAt, -1) ?? seamAt - 1 : seamAt - 1;
   const curTab: Tab = !shot ? "project" : tab === "seam" && seamAt < 1 ? "shot" : tab === "cut" && index < 0 ? "shot" : tab;
   const pickTake = (s: Shot, k: Take) => { if (s.id !== shotId) selectShot(s.id); look(k.id); };
@@ -930,7 +998,7 @@ export function Studio({ core, connected, jobs, queue, projectEvent, talk, model
         {!show.left && !focus && <button className="handle l" onClick={() => toggle("left")}>⟩</button>}
         <Group orientation="horizontal" className="hgroup">
           {show.left && <><Panel id="pl" defaultSize="20" minSize="14">
-            <LeftPanel core={core} project={project} jobs={jobs} modeOf={(s) => { const p = fullOf(s); return isSwap(p) && kindOf(p) === "edit" ? "edit" : modeOf(p); }} shotId={shotId} viewing={peek} onShot={toShot}
+            {staging ? <div className="pane"><PanelHead title={floors.has ? <DropButton label={floors.name} items={floors.list} openMenu={setMenu} className="ghost" /> : <span className="pad">{t("space.floor")}</span>} onCollapse={() => toggle("left")} side="left" /><div className="pbody floor-left">{floors.left}</div></div> : <LeftPanel core={core} project={project} jobs={jobs} modeOf={(s) => { const p = fullOf(s); return isSwap(p) && kindOf(p) === "edit" ? "edit" : modeOf(p); }} shotId={shotId} viewing={peek} onShot={toShot}
               onTake={pickTake} onActivate={choose} onAsset={(a) => { clearFilm.current(); setAsset(a); setMode((m) => (m === "multi" ? "single" : m)); pics.setEdit(false); sheets.setPlan(false); }}
               addMenu={[{ label: `${t("script.title")}…`, on: () => story.setDialog({ kind: "script", after: "" }) }, { label: `${t("clip.title")}…`, on: () => void pick("video").then((f) => f && story.setDialog({ kind: "clip", file: f, index: route?.ids.length ?? 0 })) }]}
               sceneMenu={(sc) => [{ label: t("act.renameShot"), on: () => setAsk({ title: t("left.sceneName"), initial: sc.name, onDone: (name) => void op("update_scene", { id: sc.id, name }) }) },
@@ -938,12 +1006,12 @@ export function Studio({ core, connected, jobs, queue, projectEvent, talk, model
               onNewShot={(sc) => void newShot(sc)} onNewScene={() => setAsk({ title: t("left.sceneName"), initial: "", onDone: (name) => void op("add_scene", { name }) })}
               onImport={(folder) => void pickFiles("media", true).then((x) => importPaths(x, folder)).catch(fail)} onFiles={(f, folder) => void uploadFiles(f, folder)} lib={libTools} openMenu={setMenu} shotMenu={shotMenu} takeMenu={takeMenu} assetMenu={assetMenu}
               space={space} listenIn={sounds.listenIn} film={films.left} goOn={ups.goOn} taken={els.made} sheets={sheets.results} shown={asset?.id ?? ""} onCharacter={(c) => setPerson(c ?? {})} characterMenu={characterMenu} say={say} fail={fail}
-              onRestore={(kind, id) => void op("restore", { kind, id })} onEmptyTrash={() => void emptyTrash()} onCollapse={() => toggle("left")} />
+              onRestore={(kind, id) => void op("restore", { kind, id })} onEmptyTrash={() => void emptyTrash()} onCollapse={() => toggle("left")} />}
           </Panel><Separator className="sep v" /></>}
           <Panel id="pm" minSize="30">
             <Group orientation="vertical">
               {!(tree.big && show.bottom && lower === "tree") && <><Panel id="pmon" defaultSize="62" minSize="20">
-                <div className="center">{still && pics.hasEditor && <div className="subbar desk-tabs"><Tabs value={pics.edit ? "edit" : "view"} onChange={(v) => pics.setEdit(v === "edit")} items={[["edit", t("img.editor")], ["view", t("img.result")]]} /></div>}
+                {staging ? <div className="center">{floors.forShot && shot && <div className="floor-for"><span className="clip1">{t("pl.for", { n: shot.name })}</span><button className="tiny" onClick={() => { void floors.flush(); setSpace("create"); setTab("shot"); }}>‹ {t("pl.back")}</button></div>}{floors.view || floors.start}</div> : <div className="center">{still && pics.hasEditor && <div className="subbar desk-tabs"><Tabs value={pics.edit ? "edit" : "view"} onChange={(v) => pics.setEdit(v === "edit")} items={[["edit", t("img.editor")], ["view", t("img.result")]]} /></div>}
                 {carding && <div className="subbar desk-tabs"><Tabs value={sheets.plan ? "plan" : "view"} onChange={(v) => sheets.setPlan(v === "plan")} items={[["plan", t("sheet.plan")], ["view", t("sheet.result")]]} /></div>}
                 {carding && sheets.plan ? sheets.stage : whole ? films.stage : loud || (taking && asset?.kind === "audio") ? sounds.stage : still && pics.edit ? pics.stage : <Monitor ref={mon} view={view} b={against} near={near} mode={mode} setMode={setMode} openMenu={setMenu} menu={monitorMenu} focus={focus} onFocus={() => setFocus(!focus)} onExport={(x) => void exportCompare(x)}
                   onTrim={(x) => (story.filmView && !other ? story.setFilm((f) => f && { ...f, loop: x ?? undefined }) : shot && take && story.setTrim(shot, take, x))} onGrab={() => void grab()} onTime={onTime} pictures={still} two={up || taking || carding} blank={!!fresh && !up && !taking && !carding} start={up ? <div className="empty">{t("up.empty")}</div> : carding ? <div className="empty">{t("sheet.look")}</div> : taking ? <div className="empty">{t("el.start")}</div> : !Object.keys(project.shots).length ? <Begin
@@ -953,8 +1021,9 @@ export function Studio({ core, connected, jobs, queue, projectEvent, talk, model
                     : shot && fresh && !active.some((j) => j.meta?.shot === shot.id) ? <Steps go={[["draft", () => void render(shot, false)], ["final", () => void render(shot, true)]]} steps={waitsFor(fullOf(shot), sceneRefs(project, shot, sp!)).map(({ keys, done }) => {
                       const chosen = fullOf(shot).checkpoint, lost = isAbsent(chosen, models?.checkpoint), none = keys[0] === "checkpoint" && (lost || (!!models && !models.checkpoint?.length));
                       return { done: done && !none, label: none ? t("steps.noModel") : !done && keys[0] === "checkpoint" && !shot.params._recipe ? t("steps.starter") : keys.map((k) => needed(k, shot.id)).join(" / "), on: none ? () => modelLib.open(lost ? chosen : undefined) : () => { setTab("shot"); if (!done) { setMissing([keys[0]]); requestAnimationFrame(() => requestAnimationFrame(() => document.querySelector(".insp .miss, .pane .miss")?.scrollIntoView({ behavior: "smooth", block: "center" }))); } } };
-                    })} /> : undefined} />}{up && ups.bar}{taking && els.bar}{carding && sheets.bar}</div>
+                    })} /> : undefined} />}{up && ups.bar}{taking && els.bar}{carding && sheets.bar}</div>}
               </Panel>{show.bottom && <Separator className="sep h" />}</>}
+              {staging && floors.time && !focus && <><Separator className="sep h" /><Panel id="pfl" defaultSize="26" minSize="12">{floors.time}</Panel></>}
               {show.bottom && <Panel id="ptl" defaultSize="38" minSize="14">
                 <div className="pane bottom">
                   <PanelHead title={<Tabs value={lower} onChange={setLower} items={[["time", t("tl.title")], ["tree", t("tree.title")]]} />} side="bottom" onCollapse={() => toggle("bottom")}>
@@ -964,7 +1033,7 @@ export function Studio({ core, connected, jobs, queue, projectEvent, talk, model
                       <button className="ghost tiny" title="S" disabled={!take} onClick={story.splitHere}>{t("act.split")}</button>
                       <DropButton label={t("tl.make")} className="ghost tiny" openMenu={setMenu} items={[...(shot ? story.makeMenu(shot) : [{ label: t("left.newShot"), on: () => void newShot() }, { label: `${t("script.title")}…`, on: () => story.setDialog({ kind: "script", after: "" }) }]), "-", ...boardMenu, "-", ...routeRender]} />
                       <DropButton label={story.findings.length ? <><i className="dot warn" /> {t("chk.n", { n: story.findings.length })}</> : t("chk.title")} className="ghost tiny" openMenu={setMenu} items={story.checkMenu(seek)} />
-                      <button className="ghost tiny" disabled={!story.cards.some((c) => c.take || c.shot.board)} onClick={() => story.setDialog({ kind: "export" })}>⇩ {t("export.title")}</button></>}
+                      <button className="ghost tiny" disabled={!story.cards.some((c) => c.take || standIn(c.shot))} onClick={() => story.setDialog({ kind: "export" })}>⇩ {t("export.title")}</button></>}
                   </PanelHead>
                   {lower === "time" ? <Timeline film={!!story.film} core={core} project={project} route={route} shotId={shotId} seam={seam} head={head} onShot={selectShot} onSeam={openSeam} onSeek={seek} onOrder={(ids) => void op("update_route", { id: route?.id, ids })}
                     onTrim={(c, a, z) => story.setTrim(c.shot, c.take!, a <= 0 && z >= framesOf(c.take!) ? null : { in: a / FPS, out: z / FPS })} onSounds={story.setSounds} onDropFile={story.dropFile}
@@ -977,7 +1046,11 @@ export function Studio({ core, connected, jobs, queue, projectEvent, talk, model
             </Group>
           </Panel>
           {show.right && <><Separator className="sep v" /><Panel id="pr" defaultSize="26" minSize="18">
-            {whole ? <div className={`pane right ${help ? "help" : ""}`}>
+            {staging ? <div className="pane right">
+              <PanelHead title={<Tabs value="floor" onChange={() => {}} items={[["floor", t("fl.settings")]]} />} onCollapse={() => toggle("right")} side="right" />
+              <div className="pbody insp floor-form">{floors.form}</div>
+              {floors.has && <div className="render-bar">{floors.filming ? <button onClick={floors.stop}>{t("fl.filming", { n: Math.round((floors.filming.n / floors.filming.all) * 100) })}</button> : <>{shot && <button title={t("fl.handNew.h")} onClick={() => floors.hand("new")}>{t("fl.handNew")}</button>}{floors.cams > 1 && <button title={t("fl.handAll.h")} onClick={floors.handAll}>{t("fl.handAll", { n: floors.cams })}</button>}{floors.goesOn && <button title={t("fl.handOn.h")} onClick={() => floors.hand("on")}>{t("fl.handOn", { n: shot!.name })}</button>}<button className="primary" title={t(shot ? "fl.hand.h" : "fl.handNew.h")} onClick={() => floors.hand(shot ? "shot" : "new")}>{shot ? t("fl.hand", { n: shot.name }) : t("fl.hand.none")}</button></>}</div>}
+            </div> : whole ? <div className={`pane right ${help ? "help" : ""}`}>
               <PanelHead title={<Tabs value="set" onChange={() => {}} items={[["set", t("film.settings")]]} />} onCollapse={() => toggle("right")} side="right"><button className={`ghost tiny ${help ? "on" : ""}`} title={t("ins.help")} onClick={() => setHelp(!help)}>?</button></PanelHead>
               <div className="pbody insp">{films.right}</div>
               <div className="render-bar"><button className="primary" disabled={!films.film || films.busy} title={t("film.all.h")} onClick={films.all}>{t("film.all")} <kbd>Ctrl+↵</kbd></button></div>
@@ -1008,6 +1081,7 @@ export function Studio({ core, connected, jobs, queue, projectEvent, talk, model
               <div className="pbody insp">
                 {shot && take && currentTake(shot)?.id !== take.id && (curTab === "shot" || curTab === "takes") && <div className="warnbox peeking">{t(currentTake(shot) ? "take.peek" : "take.peek.none", { a: take.no, b: currentTake(shot)?.no ?? "" })} <button className="tiny primary" onClick={() => choose(shot, take)}>{t("take.peek.use", { n: take.no })}</button></div>}
                 {shot?.empty && !peek && curTab === "shot" && <div className="warnbox peeking">{t("tree.todo.form", { n: shot.takes.length })}</div>}
+                {curTab === "shot" && shot && floorOf && <div className="floor-from"><span className="clip1">{t("fl.from", { a: floorOf.f.name, b: floorOf.c?.name ?? "—" })}{floorOf.old && <b className="warn" title={t("fl.old.h")}> {t("fl.old")}</b>}</span><button className="tiny" onClick={() => { floors.open(floorOf.f.id, floorOf.c?.id); setSpace("floor"); }}>{t("fl.goto")}</button></div>}
                 {curTab === "shot" && form && <>{firstKept && <div className="warnbox">{firstKept}</div>}<ShotForm key={shot!.id} api={form} /></>}
                 {curTab === "takes" && shot && (shot.takes.length ? <div className="ver-grid">{shot.takes.map((k) => (
                   <div key={k.id} className={`ver ${k.id === currentTake(shot)?.id ? "on" : ""}`} onClick={() => look(k.id)} onDoubleClick={() => choose(shot, k)}
@@ -1025,6 +1099,7 @@ export function Studio({ core, connected, jobs, queue, projectEvent, talk, model
                   <ProjectCards core={core} project={project} route={route ?? null} op={op} open={(at) => void flush().then(() => setSetup({ at, isNew: false }))} /></>}
               </div>
               {shot && take?.half && <div className="half-bar"><span>#{take.no} · {t("half.at", { n: take.half.step, m: take.half.of || "?" })}</span><button className="tiny" title={t("half.over.h")} onClick={() => goOver(shot, take)}>{t("half.over")}</button><button className="tiny primary" title={t("half.go.h")} onClick={() => void goOn(shot, take)}>{t("half.go")}</button></div>}
+              {shot && take?.segs_of && take.segs && <div className="half-bar"><span>#{take.no} · {t("parts.at", { n: take.segs.length, m: take.segs_of })}</span><button className="tiny" title={t("parts.again.h")} onClick={() => void lastPart(shot, take)}>{t("parts.again")}</button><button className="tiny" title={t("parts.rest.h")} onClick={() => void nextPart(shot, take, true)}>{t("parts.rest")}</button><button className="tiny primary" title={t("parts.next.h")} onClick={() => void nextPart(shot, take, false)}>{t("parts.next")}</button></div>}
               {shot && <div className="render-bar"><button onClick={() => void render(shot, false)}>{t("act.draft")} <kbd>Ctrl+↵</kbd></button><button className="primary" onClick={() => void render(shot, true)}>{t("act.final")}</button></div>}
             </div>}
           </Panel></>}
@@ -1064,7 +1139,8 @@ export function Studio({ core, connected, jobs, queue, projectEvent, talk, model
       {redoing?.take.segs && <RedoParts segs={redoing.take.segs} start={Number(redoing.take.params.guide_in) || 0} onClose={() => setRedoing(null)} onGo={(parts) => { const { shot: s, take: k } = redoing; void render(s, k.stage === "final", { parent: k.id, redo_parts: { take: k.id, parts } }); }} />}
       {painting !== null && shot && sp && <SwapStillDialog key={`still${shot.id}`} core={core} project={project} models={models} jobs={jobs} p={sp} shot={shot.id} route={ridRef.current} image={pics.p} given={painting} onSet={(x) => edit(shot.id, x)} onClose={() => setPainting(null)} onModels={openModels} fail={fail} />}
       {facing !== null && shot && sp && <FaceMotionDialog key={shot.id} core={core} project={project} models={models} jobs={jobs} p={sp} given={facing} people={namedIn(sp.prompt, project.characters)} files={{ pick, drop }} onSet={(x) => edit(shot.id, x)} onClose={() => setFacing(null)} fail={fail} />}
-      {person && <CharacterDialog key={person.id ?? "new"} core={core} project={project} models={models} jobs={jobs} image={pics.p} setImage={pics.set} look={project.defaults?.style ?? ""} value={person} files={{ pick, drop }} op={op} onClose={() => setPerson(null)} onDelete={(c) => void op("delete_character", { id: c.id })} onRefmod={makeRefmod} fail={fail} say={say} />}
+      {person && <CharacterDialog key={person.id ?? "new"} core={core} project={project} models={models} jobs={jobs} image={pics.p} setImage={pics.set} look={project.defaults?.style ?? ""} value={person} files={{ pick, drop }} op={op} reload={reload} openSettings={openPaths} onClose={() => setPerson(null)} onDelete={(c) => void op("delete_character", { id: c.id })} onRefmod={makeRefmod} fail={fail} say={say} />}
+      {laying && <Modal wide title={t("pl.lay", { n: laying.name })} onClose={() => setLaying(null)}><div className="hint">{t("pl.lay.h")}</div><div className="floor-start"><Suspense fallback={null}><LayPlaces onPick={(k) => { const c = { ...laying, grade: (laying.grade || "grey") as "grey", layout: layoutOf(k) }; setLaying(null); void op("update_character", { id: c.id, grade: c.grade, layout: c.layout }).then((r) => { if (r !== undefined) void stageIn(c); }); }} /></Suspense></div></Modal>}
       {refmod && <RefmodDialog core={core} project={project} models={models} init={refmod} files={{ pick, drop }} onModels={onModels} onClose={() => setRefmod(null)} fail={fail} say={say} />}
       {mask && shot && <div className="imgspace"><MaskPainter src={mask.src} mask={mask.mask} onClose={() => setMask(null)} onSave={(png) => { const { save } = mask; setMask(null); void fetch(png).then((r) => r.blob()).then((blob) => upload([{ name: "mask.png", blob }], "mask")).then(([a]) => a && save(a.file)); }} /></div>}
     </div>
@@ -1073,8 +1149,8 @@ export function Studio({ core, connected, jobs, queue, projectEvent, talk, model
 
 /** Off when a version is worked over as a whole: tela takes no second pass for a face and no Spectral on a canvas, and it was enlarged once already. */
 const PLAIN = { latent_upscaler: "off", upscaler: "off", spectral: "off" };
-const CONTENT = new Set(["_before", "_alone", "_opens", "material", "explain", "prompt", "ref_image", "ref_items", "refmods", "first_frame", "last_frame", "mid_frames", "face_motion", "canvas_path", "mask_path", "dub_video", "dub_voices", "dub_out", "stop_after", "extend_clip", "extend_frames", "extend_at", "extend_no_audio", "extend_soft", "extend_join", "window_mode", "audio_file", "audio_mode", "audio_lock_start", "audio_lock_end",
-  "control_media", "seed", "video_submode", "guide_video", "motion_video", "motion_clip", "motion_from", "motion_colors", "_motion_files", "role_image", "extra_ref_images", "extra_ref_roles", "swap_people", "rf_tool", "rf_src", "rf_start", "rf_aspect", "rf_x", "rf_y", "rf_scale", "rf_regions", "rf_act", "rf_first", "ref_mask", "custom_prompt", "role_desc", "target_desc", "swap_scene_note", "pins", "guide_in", "guide_out", "seg_mode", "seg_cuts", "seg_scenes", "ref_trims", "shared_trims"]);
+const CONTENT = new Set(["_before", "_floor", "brief_ref", "_alone", "_opens", "material", "explain", "prompt", "ref_image", "ref_items", "refmods", "first_frame", "last_frame", "mid_frames", "face_motion", "canvas_path", "mask_path", "dub_video", "dub_voices", "dub_out", "stop_after", "extend_clip", "extend_frames", "extend_at", "extend_no_audio", "extend_soft", "extend_join", "window_mode", "audio_file", "audio_mode", "audio_lock_start", "audio_lock_end",
+  "control_media", "place_views", "seed", "video_submode", "guide_video", "motion_video", "motion_clip", "motion_from", "motion_colors", "motion_cut", "motion_role", "motion_role_of", "swap_wear", "_motion_files", "role_image", "extra_ref_images", "extra_ref_roles", "swap_people", "rf_tool", "rf_src", "rf_start", "rf_aspect", "rf_x", "rf_y", "rf_scale", "rf_regions", "rf_act", "rf_first", "ref_mask", "custom_prompt", "role_desc", "target_desc", "swap_scene_note", "pins", "guide_in", "guide_out", "seg_mode", "seg_cuts", "seg_scenes", "ref_trims", "shared_trims"]);
 
 /** A frame of a video as a picture. */
 async function frameOf(url: string, at = 0): Promise<string> {

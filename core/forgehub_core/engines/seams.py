@@ -186,13 +186,27 @@ def bridge_command(ffmpeg: str, src: str, out: str, seams: list[int], k: int = 2
     return [sys.executable, BRIDGE_SCRIPT, "--ffmpeg", ffmpeg, "--k", str(k), "--seams", ",".join(map(str, seams)), src, out]
 
 
-def as_before(ffmpeg: str, before: str, now: str, out: str, a: int, b: int, info: dict, crf: int = 8) -> bool:
+def as_before(ffmpeg: str, before: str, now: str, out: str, a: int, b: int, info: dict, crf: int = 8,
+              away: tuple[str, float] | None = None, size: str = "", pix_fmt: str = "yuv420p") -> bool:
     """Frames [a, b) of `now` get the light and colours they had in `before`. For a moment made again with the same acting: frame
-    by frame both show nearly the same picture, so whatever moved or was changed on purpose stands out and is left out of the fit."""
+    by frame both show nearly the same picture, so whatever moved or was changed on purpose stands out and is left out of the fit.
+    away: (a video, its second frame `a` is at) that is white where the two differ on purpose; size: what it is cropped to, as the clip was."""
     w, h = int(info.get("width") or 0), int(info.get("height") or 0)
     if not w or w % 2 or h % 2 or b <= a:
         return False
     sw, sh = 48, max(8, round(48 * h / w))
+
+    def hidden() -> np.ndarray | None:
+        if not away:
+            return None
+        tw, th = (size or f"{w}x{h}").split("x")
+        raw = subprocess.run([ffmpeg, "-v", "error", "-ss", f"{away[1]:.6f}", "-i", away[0], "-vf", f"fps={FPS},scale={tw}:{th}:force_original_aspect_ratio=increase,crop={tw}:{th},scale={sw}:{sh}:flags=area,format=gray,tpad=stop_mode=clone:stop={b - a}",
+                              "-frames:v", str(b - a), "-f", "rawvideo", "-"], capture_output=True, creationflags=NO_WINDOW).stdout
+        m = np.frombuffer(raw, np.uint8)[:len(raw) // (sw * sh) * sw * sh].reshape(-1, sh, sw) > 24
+        for _ in range(2):                                    # the new person is not quite where the old one was
+            p = np.pad(m, ((0, 0), (1, 1), (1, 1)))
+            m = p[:, 1:-1, 1:-1] | p[:, :-2, 1:-1] | p[:, 2:, 1:-1] | p[:, 1:-1, :-2] | p[:, 1:-1, 2:]
+        return m.reshape(-1, sw * sh)
 
     def small(src: str) -> np.ndarray:
         raw = subprocess.run([ffmpeg, "-v", "error", "-i", src, "-vf", f"trim=start_frame={a}:end_frame={b},setpts=PTS-STARTPTS,scale={sw}:{sh}:flags=area,format=yuv444p", "-f", "rawvideo", "-"],
@@ -200,14 +214,21 @@ def as_before(ffmpeg: str, before: str, now: str, out: str, a: int, b: int, info
         return np.frombuffer(raw, np.uint8)[:len(raw) // (3 * sw * sh) * 3 * sw * sh].reshape(-1, 3, sw * sh).astype(np.float64)
     x, y = small(now), small(before)
     n = min(len(x), len(y))
+    gone = hidden()
+    n = min(n, len(gone)) if gone is not None else n
     if n < 5:
         return False
+    seen = np.ones((n, sw * sh), bool) if gone is None else ~gone[:n]
     fit = np.zeros((n, 6))                                   # per plane: times, plus
     rest, known = np.zeros((n, 3, sh, sw)), np.zeros((n, 3, sh, sw))
     for i in range(n):
-        span = slice(max(0, i - 4), i + 5)
+        span = slice(max(0, i - 4), min(n, i + 5))
+        there = seen[span].ravel()
+        if there.mean() < .04:                               # the person fills the picture: as before and after that
+            fit[i] = np.nan
+            continue
         for c in range(3):
-            p, q = x[span, c].ravel(), y[span, c].ravel()
+            p, q = x[span, c].ravel()[there], y[span, c].ravel()[there]
             keep, k = np.ones(len(p), bool), 1.0
             for _ in range(6):
                 k = float(np.clip((np.cov(p[keep], q[keep])[0, 1] + 4) / (p[keep].var() + 4), .75, 1.3))          # flat planes stay as they are
@@ -216,10 +237,13 @@ def as_before(ffmpeg: str, before: str, now: str, out: str, a: int, b: int, info
                 off = np.abs(d - mid)
                 keep = off <= max(2.0, 2.5 * np.median(off))
             fit[i, 2 * c:2 * c + 2] = k, d[keep].mean()
-    fit = _gauss(fit, 2)
+    ok = ~np.isnan(fit[:, 0])
+    if not ok.any():
+        return False
+    fit = _gauss(np.stack([np.interp(np.arange(n), np.flatnonzero(ok), fit[ok, c]) for c in range(6)], axis=1), 2)
     for c in range(3):                                       # what one number for the whole picture cannot say, such as darker corners: very soft
         d = y[:n, c] - x[:n, c] * fit[:, 2 * c:2 * c + 1] - fit[:, 2 * c + 1:2 * c + 2]
-        known[:, c] = (np.abs(d) <= 12).reshape(n, sh, sw)
+        known[:, c] = ((np.abs(d) <= 12) & seen).reshape(n, sh, sw)
         rest[:, c] = d.reshape(n, sh, sw) * known[:, c]
 
     def soft(v: np.ndarray) -> np.ndarray:
@@ -232,7 +256,7 @@ def as_before(ffmpeg: str, before: str, now: str, out: str, a: int, b: int, info
     cmd = [ffmpeg, "-v", "error", "-y", "-f", "rawvideo", "-pix_fmt", "yuv420p", "-s", f"{w}x{h}", "-r", str(FPS), *raw_tags(info), "-i", "-"]
     if info.get("has_audio"):
         cmd += ["-i", now, "-map", "0:v", "-map", "1:a", "-c:a", "copy"]
-    enc = subprocess.Popen([*cmd, "-c:v", "libx264", "-crf", str(crf), "-pix_fmt", "yuv420p", *color_flags(info), out], stdin=subprocess.PIPE, stderr=subprocess.DEVNULL, creationflags=NO_WINDOW)
+    enc = subprocess.Popen([*cmd, "-c:v", "libx264", "-crf", str(crf), "-pix_fmt", pix_fmt, *color_flags(info), out], stdin=subprocess.PIPE, stderr=subprocess.DEVNULL, creationflags=NO_WINDOW)
     dither = np.random.default_rng(0).random(ys + 2 * q, dtype=np.float32)
     try:
         for i, raw in enumerate(_frames(ffmpeg, now, ys + 2 * q)):

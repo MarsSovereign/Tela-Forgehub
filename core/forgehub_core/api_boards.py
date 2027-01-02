@@ -6,7 +6,7 @@ from pathlib import Path
 
 from fastapi import FastAPI, HTTPException
 
-from . import routes as R
+from . import places as PL, routes as R
 from .api_storyboard import plain_errors
 from .characters import drawn, mentioned
 from .engines.compile_image import image_size
@@ -35,13 +35,13 @@ def add_board_routes(app: FastAPI, renderer: Renderer, queue: JobQueue, projects
         shot = R.params_of(pr.data, pr.route(rid), sid)
         name = f"{pr.shot(sid)['name']} · 分镜图"
         given = {**{k: v for k, v in image.items() if k not in KEEP_OUT}, "image_submode": "standard", "canvas_path": "", "mask_path": "", "ref_image": "", "ref_images": [], "facefix": False,
-                 "batch_count": 1, "seed": -1, "aspect": "custom", "size": board_size(shot, image)}
+                 "batch_count": 1, "place_views": shot.get("place_views") or {}, "seed": -1, "aspect": "custom", "size": board_size(shot, image)}
 
         def make(prompt: str) -> Job:
             return renderer.image_job(pid, {"params": {**given, "prompt": prompt}, "name": name})
 
         def build() -> dict:
-            j.meta["asset"]["drawn"] = drawn(str(shot.get("prompt") or ""), pr.data["characters"])
+            j.meta["asset"]["drawn"] = drawn(str(shot.get("prompt") or ""), PL.people(pr.data, shot.get("place_views")))
             made = make(text(sid))
             return {k: getattr(made, k) for k in FROM}
         j = make(str(shot.get("prompt") or ""))
@@ -49,6 +49,7 @@ def add_board_routes(app: FastAPI, renderer: Renderer, queue: JobQueue, projects
             Path(f).unlink(missing_ok=True)
         j.temp_files, j.build = [], build
         j.meta["asset"] |= {"label": "board", "bin": "分镜图", "board": sid}
+        j.meta["sides_of"] = PL.to_take(pr.data, pr.folder, shot.get("place_views"), [c["id"] for c in mentioned(str(shot.get("prompt") or ""), pr.data["characters"])])
         j.meta |= {"board": {"shot": sid, "route": rid, "use": use}, "cast": [c["id"] for c in mentioned(str(shot.get("prompt") or ""), pr.data["characters"])]}
         j.remake = lambda: picture(pid, rid, sid, image, text, use)
         return j

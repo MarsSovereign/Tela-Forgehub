@@ -44,6 +44,7 @@ class Clip:
     lead: str = ""                       # its own rendering of the frames it took over from the clip before
     over: int = 0                        # how many
     still: bool = False                  # no version yet: a picture (path; empty = a slate with the name) for as long as the shot will be
+    moving: bool = False                 # or the film of its 3D stage, which is a video
     sound: str = ""                      # the still's own recording
     sound_at: float = 0
 
@@ -91,7 +92,7 @@ def heard_over(data: dict, route: dict) -> str:
 
 def film_of(data: dict, route: dict, *, absolute: Callable[[str], str], probe: Callable[[str], dict], first: int = 0,
             last: int | None = None, size: str = "", gaps: bool = False, fit: str = "") -> Film:
-    """gaps: shots without a version stand in with their still or a slate, so the film is as long as the timeline.
+    """gaps: shots without a version stand in with the film of their 3D stage, their still or a slate, so the film is as long as the timeline.
     fit: what happens to a picture of another shape than `size`: "" cut to fill it | blur | pad."""
     js = R.joins(data, route)
     with ThreadPoolExecutor(8) as pool:                                # a long film asks about hundreds of files; the probe remembers
@@ -107,7 +108,7 @@ def film_of(data: dict, route: dict, *, absolute: Callable[[str], str], probe: C
             continue
         if t is None or t.get("kind") != "video":
             if gaps:
-                clips.append(_stand_in(data, route, sid, absolute))
+                clips.append(_stand_in(data, route, sid, absolute, probe, js[i]["head"]))
             elif first <= i and (last is None or i <= last):
                 skipped.append(s["name"])
             continue
@@ -151,7 +152,14 @@ def film_of(data: dict, route: dict, *, absolute: Callable[[str], str], probe: C
     return Film(used, skipped, (w // 2 * 2, h // 2 * 2), sounds, offset)
 
 
-def _stand_in(data: dict, route: dict, sid: str, absolute: Callable[[str], str]) -> Clip:
+def sketch_of(p: dict) -> str:
+    """The film of the 3D stage a shot goes by, while it still does."""
+    f = str((p.get("_floor") or {}).get("file") or "")
+    return f if f and (p.get("control_media") == f or any(str(x) == f or str(x).startswith(f + ":") for x in p.get("ref_items") or [])) else ""
+
+
+def _stand_in(data: dict, route: dict, sid: str, absolute: Callable[[str], str], probe: Callable[[str], dict], lead: int = 0) -> Clip:
+    """lead: frames at its beginning that the shot before shows as well."""
     s, p = data["shots"][sid], R.params_of(data, route, sid)
     picture = absolute(s["board"]) if s.get("board") else ""
     if not os.path.isfile(picture):
@@ -160,6 +168,10 @@ def _stand_in(data: dict, route: dict, sid: str, absolute: Callable[[str], str])
     n = max(1, int((_num(s["params"].get("seconds"), 0) or 5) * FPS + .5))
     sound = absolute(p["audio_file"]) if p.get("audio_mode") == "custom_file" and p.get("audio_file") else ""
     c = Clip(sid, "", s["name"], picture, 0, n, {"width": w, "height": h}, R.look(route, sid).get("edit") or {}, still=True)
+    walk = absolute(f) if (f := sketch_of(p)) else ""
+    if walk and os.path.isfile(walk) and (long := int((probe(walk) or {}).get("frames") or 0)) > 0:
+        a = max(0, min(lead, long - n))
+        c.path, c.moving, c.start, c.end = walk, True, a, a + n
     if sound and os.path.isfile(sound):
         c.sound, c.sound_at = sound, _num(p.get("audio_start"), 0)
     return c
@@ -193,7 +205,7 @@ def film_key(f: Film, options: dict) -> str:
             return [st.st_size, int(st.st_mtime)]
         except OSError:
             return None
-    d = [[[c.path, stamp(c.path), c.start, c.end, c.edit, c.joined, c.fade, c.lead, c.over, *([c.name, c.sound, stamp(c.sound), c.sound_at] if c.still else [])] for c in f.clips], f.size,
+    d = [[[c.path, stamp(c.path), c.start, c.end, c.edit, c.joined, c.fade, c.lead, c.over, *([c.name, c.moving, c.sound, stamp(c.sound), c.sound_at] if c.still else [])] for c in f.clips], f.size,
          [[x, stamp(x["file"])] for x in f.sounds], round(f.offset, 3), options]
     return hashlib.sha1(json.dumps(d, sort_keys=True, default=str).encode()).hexdigest()[:16]
 
@@ -246,7 +258,7 @@ def _tempo(speed: float) -> list[str]:
 
 def clip_part(ffmpeg: str, c: Clip, size: tuple[int, int], out: str) -> list[str]:
     n, dur = c.frames, c.frames / FPS
-    if c.still:                          # read, cut and scaled once, then held
+    if c.still and not c.moving:         # read, cut and scaled once, then held
         fades = {k: x for k, x in c.edit.items() if k in ("fade_in", "fade_out")}
         matrix = ":out_color_matrix=bt709:out_range=tv" if c.info.get("color_space") == "bt709" else ""
         v = [*picture_filters({k: x for k, x in c.edit.items() if k not in fades}, size, n), f"scale={size[0]}:{size[1]}{matrix}", "format=yuv420p",
@@ -258,12 +270,14 @@ def clip_part(ffmpeg: str, c: Clip, size: tuple[int, int], out: str) -> list[str
     v += [f"trim=start_frame={c.start}:end_frame={c.end}", "setpts=PTS-STARTPTS"]
     if c.speed != 1:
         v += [f"setpts=PTS/{c.speed:g}", f"fps={FPS}"]
-    v += [*picture_filters(c.edit, size, n), f"tpad=stop_mode=clone:stop=48,trim=end_frame={n},setpts=N/{FPS}/TB"]
-    if c.info.get("has_audio"):
+    v += [*picture_filters(c.edit, size, n), f"tpad=stop_mode=clone:stop={max(48, n) if c.moving else 48},trim=end_frame={n},setpts=N/{FPS}/TB"]
+    if c.moving:                         # its own recording, as with a still
+        a = [f"[1:a]atrim=start={c.sound_at:.6f}:end={c.sound_at + (c.end - c.start) / FPS:.6f}", "asetpts=PTS-STARTPTS", *_tempo(c.speed)] if c.sound else ["anullsrc=r=48000:cl=stereo"]
+    elif c.info.get("has_audio"):
         a = [f"[0:a]atrim=start={c.start / FPS:.6f}:end={c.end / FPS:.6f}", "asetpts=PTS-STARTPTS", *_tempo(c.speed)]
     else:
         a = ["anullsrc=r=48000:cl=stereo"]
-    return _part(ffmpeg, c, ["-i", c.path], v, a, out)
+    return _part(ffmpeg, c, ["-i", c.path, *(["-i", c.sound] if c.moving and c.sound else [])], v, a, out)
 
 
 def _part(ffmpeg: str, c: Clip, source: list[str], v: list[str], a: list[str], out: str) -> list[str]:

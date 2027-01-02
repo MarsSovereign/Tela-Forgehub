@@ -9,6 +9,7 @@ person stands, brought onto the 17k+5 frame grid, and the result is trimmed back
 """
 from __future__ import annotations
 
+import os
 import re
 import secrets
 from dataclasses import dataclass, field
@@ -16,9 +17,10 @@ from pathlib import Path
 from typing import Callable
 
 from . import motion as MO
+from . import seams
 from . import segments as SEG
 from . import windows as W
-from .compile_video import (Ctx, Plan, VIDEO_SIZE_MAP, align32, format_refs, latent_split_sizes, look, model_flags, nearest_aspect, parse_ref, ref_token_flags,
+from .compile_video import (Ctx, Plan, VIDEO_SIZE_MAP, align32, compile_refined, format_refs, latent_split_sizes, look, model_flags, nearest_aspect, other_refiner, parse_ref, ref_token_flags, refiner_block,
                             shared_tail, split_steps, splits, valid_knots, video_size, with_split)
 from .params import SwapParams
 from .swap_prompt import new_place, people, settle, swap_images, swap_pins, swap_prompt, swap_template  # noqa: F401  (part of this module's interface)
@@ -58,13 +60,20 @@ def missing_swap_inputs(p: SwapParams) -> list[str]:
 
 
 def swap_reminders(p: SwapParams, probe: Callable[[str], dict]) -> list[dict]:
-    out = [{"code": "file_missing", "file": f} for f in (p.guide_video, *((p.motion_video, p.motion_clip) if MO.kind(p) in ("grey", "depth") else ()), *(parse_ref(x)["path"] for x in swap_images(p)), p.ref_mask)
+    out = [{"code": "file_missing", "file": f} for f in (p.guide_video, *((p.motion_video, p.motion_clip) if MO.kind(p) in MO.FILES else ()), *(parse_ref(x)["path"] for x in swap_images(p)), p.ref_mask)
            if f.strip() and not Path(f.strip()).is_file()]
     if out:
         return out
     info = probe(p.guide_video) or {}
     if not MO.reaches(p, probe, *SEG.clip_range(p, info)):
         out.append({"code": "motion_short", "kind": MO.kind(p)})
+    if MO.kind(p) == "swap":
+        if p.motion_cut and p.motion_cut != MO.cut_for(p):
+            out.append({"code": "swap_scope"})
+        if p.swap_people:
+            out.append({"code": "swap_one"})
+        if new_place(p):
+            out.append({"code": "swap_place"})
     if p.audio_mode == "forced" and not info.get("has_audio"):
         out.append({"code": "sound_silent", "file": p.guide_video})
     n = clip_frames(p, info)
@@ -118,6 +127,21 @@ def guide_mp(p: SwapParams, size: str) -> str:
     return "" if not viggle and abs(n - 0.23) < 1e-6 else f"{n:g}"
 
 
+def matches(p: SwapParams) -> bool:
+    return MO.kind(p) == "swap" and p.swap_match and not new_place(p)
+
+
+def match_clip(p: SwapParams, ffmpeg: str, source: str, made: str, frames: int, first: int, size: str) -> None:
+    """The render gets the light and colours of the clip, judged by everything but the person: H3 makes it about 10 levels darker. first: the clip's frame it begins with."""
+    from .continuity import TELA_TAGS
+    half = f"{made[:-4]}_match.mp4"
+    try:
+        if seams.as_before(ffmpeg, source, made, half, 0, frames, SEG.probe_like(ffmpeg, made, TELA_TAGS, True), crf=int(p.crf), away=(p.motion_video, max(0.0, first / 24 - p.motion_from)), size=size, pix_fmt=p.pix_fmt):
+            os.replace(half, made)
+    finally:
+        Path(half).unlink(missing_ok=True)
+
+
 # ---- before and after tela ------------------------------------------------------------------------
 @dataclass
 class PreparedSwap:
@@ -164,11 +188,33 @@ def prepare_swap(p: SwapParams, *, probe: Callable[[str], dict], ffmpeg: str, tm
     if grid != n:
         cut = str(Path(out).with_name(Path(out).stem + f"_trim_{tag}.mp4"))
         post = [trim_cmd(ffmpeg, out, cut, n, int(p.crf), p.pix_fmt), ["<replace>", cut, out]]
+    if matches(p):
+        post.append(lambda: match_clip(p, ffmpeg, source, out, n, first, size))
     post.append(["<replace>", source, kept])          # only a finished take keeps it
     audio = p.audio_mode or "auto"
     if audio == "auto":                       # "the original sound if there is one"
         audio = "forced" if sound else "generate"
     return PreparedSwap(size=size, guide=guide, source_clip=kept, audio=audio, pre=pre, post=post, temp_files=[guide, source, *([beside] if beside else [])], beside=beside, frames=grid)
+
+
+def with_way(p: SwapParams, ctx: Ctx) -> SwapParams:
+    """With the LoRA of a way that has the clip under the take, once."""
+    row = {"file": MO.lora_of(p, ctx.resolve), "strength": float(p.motion_strength), "mode": "auto", "enabled": True}
+    return p if row in p.extra_loras else p.model_copy(update={"extra_loras": [*p.extra_loras, row]})
+
+
+def two_runs(p: SwapParams, held: bool = False) -> bool:
+    """A second pass that is a run of its own: with another model or LoRAs, and where the clip lies under the take. Enlarged, the clip under it
+    doubles what every step has to look at (50 s a step in place of 12) and adds nothing: by then the small picture shows it all. Not where frames are held, see refiner_block."""
+    if engine_of(p) != "ref2va" or refiner_block(p, held):
+        return False
+    return other_refiner(p) or MO.kind(p) == "swap" and (p.latent_upscaler or "off").strip().lower() not in ("", "off", "none", "same_size") and p.latent_upscaler_mode == "refine"
+
+
+def compile_two(p: SwapParams, ctx: Ctx, out: str, make: Callable[[SwapParams, str], Plan], *, size: str, guide: str, beside: str, frames: int, prompt_file: str, neg_file: str = "") -> Plan:
+    mp, under = guide_mp(p, size), MO.kind(p) in MO.UNDER
+    shown = [] if under else [x + (f":{mp}mp" if mp else "") for x in (guide, beside) if x]
+    return compile_refined(with_way(p, ctx) if under else p, ctx, out, make, frames=frames, refs=[*(MO.role_picture(p, x) for x in swap_images(p)), *shown], prompt_file=prompt_file, neg_file=neg_file)
 
 
 def compile_swap(p: SwapParams, ctx: Ctx, out: str, *, size: str, guide: str, audio: str, prompt_file: str,
@@ -177,8 +223,8 @@ def compile_swap(p: SwapParams, ctx: Ctx, out: str, *, size: str, guide: str, au
     engine = engine_of(p)
     viggle = engine != "ref2va"
     way = MO.kind(p)
-    if way == "lora":
-        p = p.model_copy(update={"ref_mask": "", "extra_loras": [*p.extra_loras, {"file": MO.lora_of(p, ctx.resolve), "strength": float(p.motion_strength), "mode": "auto", "enabled": True}]})
+    if way in MO.UNDER:
+        p = with_way(p, ctx).model_copy(update={"ref_mask": ""})
     elif way == "grey":
         p = p.model_copy(update={"ref_mask": ""})
     if viggle:
@@ -211,9 +257,11 @@ def compile_swap(p: SwapParams, ctx: Ctx, out: str, *, size: str, guide: str, au
     pictures = swap_images(p)
     if way == "lora":                                 # as its maker shows it: the pictures at full size, the clip under the take
         pictures, video = [x if parse_ref(x)["size"] else f"{x}:max" for x in pictures], []
+    elif way == "swap":
+        pictures, video = [MO.role_picture(p, x) for x in pictures], []
     images = format_refs(pictures, ctx)
     media = [x for r in ((video + images) if viggle else (images + video)) for x in ("--ref", r)]
-    if way == "lora":
+    if way in MO.UNDER:
         media += ["--extend", f"{guide}:{frames}:at=0:soft:no-audio"]
     if way and audio.startswith("forced"):            # by name: with a second video, or none among the references, "forced" would find another sound or none
         audio = guide.replace(chr(92), "/") + audio[len("forced"):]
@@ -223,6 +271,6 @@ def compile_swap(p: SwapParams, ctx: Ctx, out: str, *, size: str, guide: str, au
         audio += f":{float(p.audio_lock_start):g}s-{float(p.audio_lock_end):g}s"
     # The guide sets the length. Without windows of the user's own, one this long keeps the clip in one pass.
     windowed = W.on(p) and not SEG.on(p) and "--window-frames" not in (p.extra_args or "")
-    return shared_tail(cmd, p, ctx, out, size=size, out_size=out_size, audio=audio, window=0 if windowed else MAX_PASS_FRAMES, frames=frames, emit_frames=way == "lora",      # no video among the references: its length has to be said
+    return shared_tail(cmd, p, ctx, out, size=size, out_size=out_size, audio=audio, window=0 if windowed else MAX_PASS_FRAMES, frames=frames, emit_frames=way in MO.UNDER,      # no video among the references: its length has to be said
                        media=(W.flags(p) if windowed else []) + (held or []) + media,
                        prompt_file=prompt_file, neg_file=neg_file)

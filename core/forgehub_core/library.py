@@ -17,7 +17,7 @@ from .characters import marks
 
 MADE = ("软件生成", "Generated")                    # the folder for what the program makes, in both languages
 GROUPS = {"角色": "Characters", "场景": "Places", "道具": "Props", "分镜图": "Storyboard", "首帧": "First frames", "要素提取": "Extracted", "截帧": "Stills", "蒙版": "Masks", "声音": "Sound", "超分": "Upscaled",
-          "图片": "Pictures", "视频": "Videos"}
+          "片场": "Stages", "图片": "Pictures", "视频": "Videos"}
 LABELS = {"board": "分镜图", "sheet": "角色", "keyframe": "首帧", "reframe": "首帧", "element": "要素提取", "face": "要素提取", "motion": "要素提取", "upscale": "超分", "rife": "超分", "dub": "声音"}
 MOST_MOVES = 200
 
@@ -27,6 +27,10 @@ def group_of(item: dict) -> str:
     label, source = item.get("label") or "", item.get("source") or ""
     if source in ("mask", "frame"):
         return "蒙版" if source == "mask" else "截帧"
+    if label == "set":
+        return "场景"
+    if source == "floor":
+        return "片场"
     if label == "character":
         return item.get("bin") if item.get("bin") in GROUPS else "角色"
     return LABELS.get(label) or {"audio": "声音", "image": "图片"}.get(item.get("kind") or "", "视频")

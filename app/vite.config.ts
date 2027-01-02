@@ -14,6 +14,7 @@ export default defineConfig(() => ({
   clearScreen: false,
   // 2. tauri expects a fixed port, fail if that port is not available
   server: {
+    fs: { allow: [".."] },                          // things.json lies with the core
     port: 1420,
     strictPort: true,
     host: host || false,

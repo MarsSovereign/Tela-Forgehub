@@ -1,7 +1,7 @@
 import { noModel, noTela, readable } from "./lib/errors";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { setSys } from "./lib/sys";
-import { Core, getCoreInfo, type AskItem, type Job, type ModelIndex, type Need, type QueueState, type Settings, type Space, type SystemInfo } from "./lib/api";
+import { Core, getCoreInfo, type AskItem, type Job, type ModelIndex, type Need, type QueueState, type Settings, type Space, type SystemInfo, type StageAsk } from "./lib/api";
 import { LangContext, translate, type Key, type Lang } from "./i18n";
 import { catchDrops } from "./lib/textfiles";
 import { Asks } from "./components/Asks";
@@ -24,6 +24,7 @@ export default function App() {
   const [event, setEvent] = useState({ id: "", n: 0 });
   const [talk, setTalk] = useState(0);
   const [asks, setAsks] = useState<AskItem[]>([]);
+  const [staging, setStaging] = useState<StageAsk | null>(null);            // another program wants a shot staged
   const [space, setSpace] = useState<Space>("create");
   const [showSettings, setShowSettings] = useState(false);
   const [need, setNeed] = useState<Need | null>(null);
@@ -42,6 +43,7 @@ export default function App() {
     clearTimeout(timer.current);
     if (!stay) timer.current = setTimeout(() => setToast(""), 4500);
   }, []);
+  const openPaths = useCallback(() => { localStorage.setItem("fh.settings", "paths"); setSeek(undefined); setShowSettings(true); }, []);
   const openModels = useCallback((name?: string) => { localStorage.setItem("fh.settings", "library"); setSeek(name); setShowSettings(true); }, []);
   const fail = useCallback((e: unknown) => {
     const model = noModel(e);
@@ -71,6 +73,7 @@ export default function App() {
       if (ev.type === "models") return void core.req<ModelIndex>("GET", "/api/models").then(setModels).catch(() => {});
       if (ev.type === "assistant") return setTalk((n) => n + 1);
       if (ev.type === "asks") return setAsks(ev.items);
+      if (ev.type === "stage") return setStaging(ev);
       if (ev.type === "project") return setEvent((x) => ({ id: ev.id, n: x.n + 1 }));
       if (ev.type === "shutdown") return setQueue((q) => ({ ...q, shutdown: { armed: ev.armed, delay: ev.delay, due: ev.due, error: ev.error } }));
       if (ev.type === "left") return setQueue((q) => ({ ...q, left: ev.left }));
@@ -110,13 +113,13 @@ export default function App() {
   useEffect(() => { if (need && settings && !asked.current) { asked.current = true; if (!need.ok && !settings.setup_done) setSetup(true); } }, [need, settings]);
 
   const jobList = useMemo(() => Object.values(jobs).sort((a, b) => a.created - b.created), [jobs]);
-  const spaces = <nav className="spaces">{(["create", "image", "sheet", "sound", "film", "take", "up"] as const).map((s) => <button key={s} className={s === space ? "on" : ""} onClick={() => setSpace(s)}>{t(`space.${s}`)}</button>)}</nav>;
+  const spaces = <nav className="spaces">{(["create", "floor", "image", "sheet", "sound", "film", "take", "up"] as const).map((s) => <button key={s} className={s === space ? "on" : ""} onClick={() => setSpace(s)}>{t(`space.${s}`)}</button>)}</nav>;
   const gear = <button className="ghost icon" title={t("top.settings")} disabled={!settings} onClick={() => setShowSettings(true)}>⚙</button>;
 
   return (
     <LangContext.Provider value={lang}>
       {core ? (
-        <LibraryCtx.Provider value={library}>{need && !need.ok && !setup && !fetching && <NeedStrip need={need} onOpen={() => setSetup(true)} />}<Studio core={core} connected={connected} jobs={jobList} queue={queue} projectEvent={event} talk={talk} models={models} topRight={gear} spaces={spaces} space={space} setSpace={setSpace} onModels={setModels} openModels={() => openModels()} say={say} fail={fail} /></LibraryCtx.Provider>
+        <LibraryCtx.Provider value={library}>{need && !need.ok && !setup && !fetching && <NeedStrip need={need} onOpen={() => setSetup(true)} />}<Studio staging={staging} core={core} connected={connected} jobs={jobList} queue={queue} projectEvent={event} talk={talk} models={models} topRight={gear} spaces={spaces} space={space} setSpace={setSpace} onModels={setModels} openModels={() => openModels()} openPaths={openPaths} say={say} fail={fail} /></LibraryCtx.Provider>
       ) : (
         <div className="studio"><header className="top"><span className="brand">Tela <b>Forgehub</b></span>{spaces}<span className="grow" />{gear}</header></div>
       )}

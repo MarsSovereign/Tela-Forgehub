@@ -567,16 +567,40 @@ def relay_step(p: VideoParams) -> int:
     return min(n - 1, max(1, int(p.relay_at or 0) or round(n / 2)))
 
 
-def compile_relay(p: VideoParams, ctx: Ctx, out: str, **kw) -> Plan:
-    """Both passes walk the same steps with the same seed; what the first one leaves is a file that goes away afterwards."""
+def brief(p: VideoParams, joined: bool = False) -> bool:
+    """Is there a guide that only the first steps are to see? Where the steps cannot be divided, all of them see it."""
+    return bool(p.brief_ref.strip()) and any(parse_ref(x)["path"] == p.brief_ref for x in p.ref_items) and not relay_block(p, joined)
+
+
+def without_guide(p: VideoParams) -> VideoParams:
+    """The same render as the later steps have it: without that video, and with nothing said about it. Other videos move up by one."""
+    at = [parse_ref(x)["path"] for x in p.ref_items if is_video(parse_ref(x)["path"])].index(p.brief_ref) + 1
+    gone = re.compile(rf"<Video {at}>|\bmannequins?\b|\bstaging guide\b")
+
+    def line(x: str) -> str:
+        left = [s for s in re.split(r"(?<=[.!?])\s+", x) if not gone.search(s)]
+        return " ".join(left)
+    text = "\n".join(y for x in p.prompt.split("\n") if (y := line(x)) or not x.strip())
+    text = re.sub(r"<Video (\d+)>", lambda m: f"<Video {int(m[1]) - 1}>" if int(m[1]) > at else m[0], text)
+    return p.model_copy(update={"prompt": text.strip(), "ref_items": [x for x in p.ref_items if parse_ref(x)["path"] != p.brief_ref], "brief_ref": ""})
+
+
+def compile_relay(p: VideoParams, ctx: Ctx, out: str, *, later: dict | None = None, **kw) -> Plan:
+    """Both passes walk the same steps with the same seed; what the first one leaves is a file that goes away afterwards.
+    later: what the second pass has of its own beside that: {ref_items, prompt_file}, when a guide is only for the first steps."""
     n, k = total_steps(p), relay_step(p)
+    if later and not p.relay:
+        k = min(n - 1, max(1, int(p.brief_steps or 0) or round(n / 2)))
     p = p.model_copy(update={"steps": 0 if valid_knots(p.knots) else n})      # said, not left to each pass's LoRA
     latent = str(Path(out).with_name(f"{Path(out).stem}_relay_tmp.safetensors"))
     first = compile_video(p.model_copy(update={"stop_after": k}), ctx, out, stop=latent, **kw)
     i = first.cmd.index("--stop-preview")
     del first.cmd[i:i + 2]
-    own: dict = {"cfg": p.cfg if p.relay_cfg is None else p.relay_cfg, "sampler": p.relay_sampler or p.sampler, "spark_mode": p.relay_spark or p.spark_mode}
-    if p.relay_loras is not None:
+    own: dict = {"cfg": p.cfg if p.relay_cfg is None else p.relay_cfg, "sampler": p.relay_sampler or p.sampler, "spark_mode": p.relay_spark or p.spark_mode} if p.relay else {}
+    if later:
+        own["ref_items"] = later["ref_items"]
+        kw = {**kw, "prompt_file": later["prompt_file"]}
+    if p.relay and p.relay_loras is not None:
         own |= {"lora": "none", "lora_when": [], "lora_blocks": "", "lora2": "", "extra_loras": p.relay_loras}
     second = compile_video(p.model_copy(update=own), ctx, out, go={"latent": latent, "step": k}, **kw)
     first.post_cmd, first.stage2_out, first.output_size = second.cmd, latent, second.output_size
@@ -851,6 +875,8 @@ def _quant_lora_sampling(p: VideoParams, ctx: Ctx, lora: str, lora_in: str, dwd:
     if dwd:
         f += ["--dwd-adapter", dwd]
 
+    if "unipc" in (p.sampler, (p.latent_upscaler_sampler or "").strip().lower()) and ctx.tela_version < (0, 6, 4):
+        raise ValueError("tela_old:0.6.4")
     choice("--sampler", p.sampler)
     f += ["--cfg", f"{cfg_val:g}"]
     shift = (p.shift or "").strip()

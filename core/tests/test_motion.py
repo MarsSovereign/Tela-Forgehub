@@ -122,7 +122,7 @@ def test_a_motion_video_is_made_once_and_put_on_its_shot(tmp_path, monkeypatch):
         for k in ("mesh", "clip"):
             shutil.copy(clip, ask[k])
         if ask.get("colors"):
-            Path(ask["mesh"]).with_suffix(".json").write_text('{"people": 2}', encoding="utf-8")
+            Path(ask["mesh"]).with_suffix(".json").write_text('{"people": 2, "figures": [1]}', encoding="utf-8")
         return 0
     monkeypatch.setattr(app.state.queue, "run_command", worker)
     with TestClient(app, headers={"X-Forgehub-Token": "tok"}) as c:
@@ -150,4 +150,99 @@ def test_a_motion_video_is_made_once_and_put_on_its_shot(tmp_path, monkeypatch):
         app.state.projects.apply(pr.id, "update_shot", {"id": sid, "params": {"motion": "grey", "target_desc": "man on the right", "swap_people": [{"who": "woman"}]}})
         go(kind="grey", head=False, who="all")
         assert asked[-1]["colors"][:2] == ["red", "blue"] and app.state.projects.get(pr.id).data["shots"][sid]["params"]["motion_colors"] == ["blue", "red"]
+        assert [a["params"].get("figures") for a in app.state.projects.get(pr.id).data["assets"] if (a.get("params") or {}).get("element")] == [None, None, None, [1]]
+        assert c.get(f"/api/projects/{pr.id}/figure", params={"file": now["motion_video"]}).json()["detail"] == "no_figure"
         assert c.post(f"/api/projects/{pr.id}/face/motion", json={"file": file, "seconds": .1}).status_code >= 400
+
+
+SWAP = Ctx(tela_exe="tela", resolve=lambda kind, name: f"/m/{name}" if "character_swap_v1.1" in name or kind != "lora" else "", probe=lambda f: INFO)
+
+
+def blurred_swap(tmp_path, **more):
+    from forgehub_core.recipes import starters
+    fields = next(x["fields"] for x in starters(set()) if x["fields"].get("motion") == "swap")
+    for n in ("m.mp4", "cut.png"):
+        (tmp_path / n).write_bytes(b"x")
+    given = {**fields, "motion_video": "m.mp4", "extra_ref_images": [], "extra_ref_roles": [], "keep_bg": True, "motion_role": "cut.png", "motion_role_of": "r.png", "size": "704x1280", **more}
+    return plan_shot(raw(tmp_path, **given), absolute=lambda f: str(tmp_path / f) if f else "", ctx=SWAP, ffmpeg="ffmpeg", tmp_dir=tmp_path / "t", out=str(tmp_path / "o.mp4"), confirmed=True)
+
+
+def test_a_blurred_swap_lies_under_the_first_pass_only(tmp_path):
+    s = blurred_swap(tmp_path, duration_mode="preview_5s")
+    one, two = s["command"], s["stage2"]
+    assert after(one, "--extend")[0].endswith(":124:at=0:soft:no-audio") and not [x for x in after(one, "--ref") if x.endswith(".mp4")]
+    assert "--extend" not in two and after(two, "--canvas") and after(two, "--steps") == ["2"] or "0.571" in " ".join(two)
+    for cmd in (one, two):
+        assert sum("character_swap" in x for x in after(cmd, "--lora")) == 1 and [x.split(":match")[0].endswith("cut.png") for x in after(cmd, "--ref")] == [True]
+    mask = s["pre"][-1]
+    assert "maskedmerge" in mask[mask.index("-filter_complex") + 1] and str(tmp_path / "m.mp4") in mask
+    assert any(callable(x) for x in s["post"]) and not any(callable(x) for x in blurred_swap(tmp_path, swap_match=False)["post"])
+    assert s["params"]["prompt"].startswith("body_swap:")
+
+
+def test_another_picture_is_not_replaced_by_the_old_cut_out(tmp_path):
+    (tmp_path / "other.png").write_bytes(b"x")
+    assert "other.png" in after(blurred_swap(tmp_path, role_image="other.png")["command"], "--ref")[0]
+
+
+def test_what_is_replaced_is_said(tmp_path):
+    say = lambda **k: swap_prompt(SwapParams(motion="swap", role_image="r.png", role_desc="a young woman with red hair", **k), True)      # noqa: E731
+    new, same, head = say(swap_wear="a blue coat"), say(swap_scope="body", swap_wear="a grey shirt"), say(swap_scope="head", char_type="anime")
+    assert "the complete outfit shown in <Picture 1>: a blue coat" in new and "never the clothes of the guide video" in new and "a real person" in new
+    assert "wears a grey shirt, and <Subject 1> wears exactly the same" in same and "The clothes in <Picture 1> are not used" in same
+    assert "only the head of the main subject" in head and "an anime character" in head and "from head to toe" not in head
+    assert not any("{" in x or "<Video 1>" in x for x in (new, same, head))
+
+
+def test_a_blurred_swap_reminds(tmp_path):
+    for n in ("c.mp4", "m.mp4", "r.png", "b.png"):
+        (tmp_path / n).write_bytes(b"x")
+    f = lambda n: str(tmp_path / n)      # noqa: E731
+    p = SwapParams(motion="swap", guide_video=f("c.mp4"), motion_video=f("m.mp4"), role_image=f("r.png"), motion_cut="person")
+    codes = lambda **k: [x["code"] for x in swap_reminders(p.model_copy(update=k), lambda _: INFO)]      # noqa: E731
+    assert codes() == [] and codes(swap_scope="body") == [] and codes(swap_scope="head") == ["swap_scope"]
+    assert codes(swap_people=[{"who": "man"}], extra_ref_images=[f("b.png")], extra_ref_roles=["bg"]) == ["swap_one", "swap_place"]
+
+
+@have
+def test_parts_without_the_person_are_the_clip_itself(tmp_path):
+    def ff(*a):
+        subprocess.run(["ffmpeg", "-v", "error", "-y", *a], check=True)
+    ff("-f", "lavfi", "-i", "testsrc2=s=128x224:r=24:d=4", "-f", "lavfi", "-i", "sine=d=4", "-pix_fmt", "yuv420p", str(tmp_path / "c.mp4"))
+    ff("-f", "lavfi", "-i", "color=black:s=128x224:r=24:d=4", "-vf", "drawbox=x=40:y=60:w=40:h=120:color=white:t=fill:enable='lt(t,2)'", "-pix_fmt", "yuv420p", str(tmp_path / "m.mp4"))
+    assert MO.nobody("ffmpeg", str(tmp_path / "m.mp4"), 2, 48) and not MO.nobody("ffmpeg", str(tmp_path / "m.mp4"), 1, 48)
+    (tmp_path / "r.png").write_bytes(b"x")
+    p = {"video_submode": "swap", "checkpoint": "m", "guide_video": "c.mp4", "role_image": "r.png", "motion": "swap", "motion_video": "m.mp4", "duration_mode": "full", "aspect": "custom", "size": "128x224",
+         "seg_mode": "manual", "seg_cuts": [{"at": 2, "hard": True}]}
+    ctx = Ctx(tela_exe="tela", resolve=SWAP.resolve, probe=lambda f: media_info(shutil.which("ffprobe"), f))
+    s = plan_shot(p, absolute=lambda f: str(tmp_path / f) if f else "", ctx=ctx, ffmpeg="ffmpeg", tmp_dir=tmp_path / "t", out=str(tmp_path / "o.mp4"), confirmed=True)
+    for cmd in s["pre"]:
+        subprocess.run(cmd, check=True, capture_output=True)
+    with_her, without = (x[1]() for x in s["chain"])
+    assert with_her["command"] and without["command"] == []
+    for cmd in with_her["pre"]:                                            # the filter itself: outside the mask the clip stays, inside it is soft
+        subprocess.run(cmd, check=True, capture_output=True)
+    for x in [*without["pre"][:1], *without["post"]]:
+        x() if callable(x) else subprocess.run(x, check=True, capture_output=True)
+    assert s["done"][1] and media_info(shutil.which("ffprobe"), s["done"][1]["file"])["nb_frames"] == 48
+
+
+@have
+def test_the_light_of_the_clip_comes_back_beside_the_person(tmp_path):
+    import numpy as np
+    from forgehub_core.engines import seams
+
+    def ff(*a):
+        subprocess.run(["ffmpeg", "-v", "error", "-y", *a], check=True)
+
+    def mean(f, crop):
+        return np.frombuffer(subprocess.run(["ffmpeg", "-v", "error", "-i", str(f), "-vf", f"{crop},format=gray", "-f", "rawvideo", "-"], capture_output=True).stdout, np.uint8).mean()
+    a, b, m, o = (tmp_path / n for n in ("a.mp4", "b.mp4", "m.mp4", "o.mp4"))
+    ff("-f", "lavfi", "-i", "testsrc2=s=128x224:r=24:d=1", "-pix_fmt", "yuv420p", str(a))
+    ff("-i", str(a), "-vf", "lutyuv=y=val-12,drawbox=x=30:y=20:w=70:h=190:color=yellow:t=fill", "-pix_fmt", "yuv420p", str(b))
+    ff("-f", "lavfi", "-i", "color=black:s=128x224:r=24:d=1", "-vf", "drawbox=x=30:y=20:w=70:h=190:color=white:t=fill", "-pix_fmt", "yuv420p", str(m))
+    assert seams.as_before("ffmpeg", str(a), str(b), str(o), 0, 24, {"width": 128, "height": 224, "fps": 24}, away=(str(m), 0.0), size="128x224")
+    side = "crop=16:224:0:0"
+    assert abs(mean(b, side) - mean(a, side)) > 6 > 3 > abs(mean(o, side) - mean(a, side))
+    ff("-f", "lavfi", "-i", "color=white:s=128x224:r=24:d=1", "-pix_fmt", "yuv420p", str(m))
+    assert not seams.as_before("ffmpeg", str(a), str(b), str(o), 0, 24, {"width": 128, "height": 224, "fps": 24}, away=(str(m), 0.0), size="128x224")      # nothing left to judge by

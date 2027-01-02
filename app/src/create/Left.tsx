@@ -6,6 +6,7 @@ import { isUpscaled, wasInterpolated } from "./useUpscale";
 import { AssetsTab, type LibTools } from "./AssetsTab";
 import { parentOf } from "./versions";
 import { fileUrl, activeTake, DRAG, stepsOf, type Asset, type Character, type DragItem, type Project, type Scene, type Shot, type Take } from "./model";
+import { standIn, standsAs } from "./story";
 import { PanelHead, Tabs, Thumb, type MenuItem, type MenuState, useInView } from "./ui";
 
 export const modeKey = (m: string) => `mode.${m}2` as Key;
@@ -13,10 +14,10 @@ export const modeKey = (m: string) => `mode.${m}2` as Key;
 /** The steps of a version and how long it took. */
 export const madeWith = (t: ReturnType<typeof useT>, k: Take) => {
   const x = stepsOf(k.command), [a, b] = x.split(/[+/]/), took = Math.round(k.seconds || 0);
-  return [x && (b ? t(x.includes("+") ? "take.steps2" : "take.stepsHalf", { a, b }) : t("take.steps", { n: a })), took && t("take.time", { x: `${Math.floor(took / 60)}:${String(took % 60).padStart(2, "0")}` })].filter(Boolean).join(" · ");
+  return [x && (b && k.params?.brief_ref && x.includes("+") ? t("take.steps", { n: String(+a + +b) }) : b ? t(x.includes("+") ? "take.steps2" : "take.stepsHalf", { a, b }) : t("take.steps", { n: a })), took && t("take.time", { x: `${Math.floor(took / 60)}:${String(took % 60).padStart(2, "0")}` })].filter(Boolean).join(" · ");
 };
-export const stageName = (t: (k: Key, v?: Record<string, string | number>) => string, k: { stage: string; label?: string; half?: { step: number; of: number }; kept?: "first" | "raw" }) =>
-  k.kept ? t(`kept.${k.kept}` as Key) : k.half ? t("half.name", { n: k.half.step, m: k.half.of || "?" }) : (k.stage !== "upscaled" || !k.label ? t(stageKey(k.stage)) : k.label === "rife" ? t("stage.rife") : k.label.split(/[\\/]/).pop()!);
+export const stageName = (t: (k: Key, v?: Record<string, string | number>) => string, k: { stage: string; label?: string; half?: { step: number; of: number }; kept?: "first" | "raw"; segs?: unknown[]; segs_of?: number }) =>
+  k.segs_of ? t("parts.name", { n: k.segs?.length ?? 0, m: k.segs_of }) : k.kept ? t(`kept.${k.kept}` as Key) : k.half ? t("half.name", { n: k.half.step, m: k.half.of || "?" }) : (k.stage !== "upscaled" || !k.label ? t(stageKey(k.stage)) : k.label === "rife" ? t("stage.rife") : k.label.split(/[\\/]/).pop()!);
 /** What a job is doing, in the user's language; a step without a translation stays as it is. */
 export const jobStep = (t: (k: Key) => string, j: { stage: string; step: string; part?: string }) => { const k = `job.${j.stage}`, said = t(k as Key); return `${j.part ? `${(t as (k: Key, v?: Record<string, string>) => string)("job.part", { n: j.part })} · ` : ""}${!said || said === k ? j.stage : said} ${j.step}`.trim(); };
 export const stageKey = (s: string) => (s === "upscaled" ? "stage.upscaled2" : `stage.${s}`) as Key;
@@ -113,10 +114,10 @@ export function LeftPanel(p: {
                     <div key={s.id}>
                       <div className={`shot ${view} ${s.id === p.shotId ? "on" : ""}`} draggable={!!k} onDragStart={(e) => k && setDrag(e, { file: k.file, kind: k.kind, name: s.name, shot: s.id, take: k.id })}
                         onClick={() => void p.onShot(s.id)} onContextMenu={(e) => shotCtx(e, s.id)}>
-                        <Thumb core={core} project={project} file={k?.file ?? s.board ?? ""} play />
+                        <Thumb core={core} project={project} file={k?.file ?? standIn(s)} play />
                         <div className="shot-meta">
                           <div className="shot-name" title={s.name}>{s.name}</div>
-                          <div className="dim">{k ? `${stageName(t, k)} · #${k.no}${s.takes.length > 1 ? ` · ${t("take.count", { n: s.takes.length })}` : ""}` : project.states?.[project.current_route]?.[s.id] === "skip" ? `${t("tree.skipped")}${s.takes.length ? ` · ${t("take.count", { n: s.takes.length })}` : ""}` : s.takes.length ? `${t("tree.todo.line")} · ${t("take.count", { n: s.takes.length })}` : t(s.board ? "board.title" : "take.none")}</div>
+                          <div className="dim">{k ? `${stageName(t, k)} · #${k.no}${s.takes.length > 1 ? ` · ${t("take.count", { n: s.takes.length })}` : ""}` : project.states?.[project.current_route]?.[s.id] === "skip" ? `${t("tree.skipped")}${s.takes.length ? ` · ${t("take.count", { n: s.takes.length })}` : ""}` : s.takes.length ? `${t("tree.todo.line")} · ${t("take.count", { n: s.takes.length })}` : t(standsAs(s))}</div>
                           <span className="badge nowrap">{t(modeKey(p.modeOf(s)))}</span>
                         </div>
                         {view === "list" && (s.takes.length > 1 || s.empty) && <button className="ghost tiny" onClick={(e) => { e.stopPropagation(); setOpen({ ...open, [s.id]: !open[s.id] }); }}>{open[s.id] ? "▴" : "▾"}</button>}

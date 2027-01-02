@@ -10,10 +10,12 @@ from fastapi.testclient import TestClient
 from PIL import Image
 
 from forgehub_core import film as F
+from forgehub_core.captions import burn_filter, names_ass
 from forgehub_core import routes as R
 from forgehub_core.api_storyboard import segments_of
 from forgehub_core.app import create_app, media_info
 from forgehub_core.engines import continuity as C
+from forgehub_core.handover import hand_over
 from forgehub_core.engines import seams
 from forgehub_core.projects import ProjectError, ProjectStore
 
@@ -285,6 +287,37 @@ def test_shots_without_a_version_stand_in_for_their_time(store, tmp_path):
     assert probe(out)["frames"] == 72 + 2 * n and probe(out)["has_audio"]
     F.trim_kept(keep.glob("*.mov"), 0)
     assert not list(keep.glob("*.mov"))
+
+
+@need_ffmpeg
+def test_a_shot_staged_in_3d_shows_its_walk_until_it_is_rendered(store, tmp_path):
+    p, rid, ids = project(store)
+    for s in ids[:2]:
+        clip(p.folder / "takes" / f"{s}.mp4", tone=300)
+    walk = p.folder / "media" / "walk.mp4"
+    subprocess.run([FF, "-v", "error", "-y", "-f", "lavfi", "-i", "testsrc=s=864x480:r=24:d=4", "-pix_fmt", "yuv420p", str(walk)], check=True)
+    at = {"_floor": {"file": "media/walk.mp4"}, "ref_items": ["media/walk.mp4:match"], "seconds": 2, "audio_mode": "custom_file", "audio_file": f"takes/{ids[1]}.mp4"}
+    on, long, gone = (store.apply(p.id, "add_shot", {"route": rid, "name": n, "params": {**at, **x}}) for n, x in (("a", {}), ("b", {"seconds": 8, "audio_mode": "generate"}), ("c", {"ref_items": []})))
+    p.data["routes"][0]["ids"] = [ids[0], on, long, gone]
+    of = lambda: F.film_of(p.data, p.route(rid), absolute=lambda x: str(p.abs(x)), probe=probe, gaps=True)       # noqa: E731
+    c = of().clips
+    assert [(x.moving, x.start, x.frames) for x in c[1:]] == [(True, 0, 48), (True, 0, 192), (False, 0, 48)] and c[1].sound and not c[2].sound
+    assert F._stand_in(p.data, p.route(rid), on, lambda x: str(p.abs(x)), probe, 22).start == 22               # those were in the shot before
+    (tmp_path / "tmp").mkdir()
+    out = tmp_path / "film.mp4"
+    names = tmp_path / "n.ass"
+    f = of()
+    names.write_text(names_ass([(x.name, a, x.frames) for x, a in zip(f.clips, F.starts(f.clips)) if x.still], *f.size, 24), encoding="utf-8")
+    F.make_film(f, str(out), run=lambda c: subprocess.run(c).returncode, report=lambda *a, **k: None, ffmpeg=FF, tmp=tmp_path / "tmp", probe=probe, burn=burn_filter(str(names)))
+    n, px = c[0].frames, pixels(out)
+    assert probe(out)["frames"] == n + 48 + 192 + 48 and abs(px[n + 5] - px[n + 40]).mean() > .5                 # it moves, and is held when the shot is longer
+    assert abs(px[n + 48 + 120] - px[n + 48 + 180]).mean() < 1
+    xml = tmp_path / "edit" / "film.xml"
+    xml.parent.mkdir()
+    hand_over(of(), xml, "t", run=lambda c: subprocess.run(c).returncode, report=lambda *a, **k: None, ffmpeg=FF, probe=probe)
+    files = sorted(x for x in xml.parent.rglob("*") if x.is_file() and x != xml)
+    assert len(files) == 4 and [probe(x)["frames"] for x in files[1:3]] == [48, 192]                         # also for an editor: as videos of the right length
+    assert "0:00:0" in names.read_text(encoding="utf-8") and "  2.0s" in names.read_text(encoding="utf-8")
 
 
 def test_segments():

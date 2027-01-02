@@ -13,7 +13,7 @@ from .engines.windows import each
 
 MAX_REFS = 8
 KINDS = {"": "the character", "place": "the place", "prop": "the object"}      # what a prompt calls it the second time
-MADE_FROM = ("bring", "kind", "head", "style", "voice_say", "line", "voice_id", "idea")      # see projects.CHARACTER
+MADE_FROM = ("bring", "kind", "head", "style", "voice_say", "line", "voice_id", "idea", "grade", "layout")      # see projects.CHARACTER
 _ORDINAL = ("first", "second", "third", "fourth", "fifth", "sixth", "seventh", "eighth", "ninth")
 
 
@@ -97,6 +97,10 @@ def put_in(prompt: str, items: list[str], characters: list[dict], *, kind: Calla
         return prompt, items, []
     out, mods, called, voices = list(items), [], {}, []
     count = lambda k: sum(kind(x) == k for x in out)      # noqa: E731
+    places = [c for c in used if c.get("kind") == "place"]
+    while style != "text" and count("image") + sum(len(c.get("refs") or []) for c in used) > room and (many := next((c for c in reversed(places) if len(c.get("refs") or []) > 1), None)):
+        less = {**many, "refs": many["refs"][:-1]}           # people come before the far side of a room
+        used, places = ([less if c is many else c for c in x] for x in (used, places))
     for c in used:
         pics = []
         if style != "text":
@@ -113,6 +117,8 @@ def put_in(prompt: str, items: list[str], characters: list[dict], *, kind: Calla
             who = KINDS["place"]
             if style == "ideogram":
                 voices.append(f"This is a new picture of that place from the camera position and framing described here, not the view of {src}. Only its layout, furniture and materials come from there; time of day, weather, light and colours are the ones described here.")
+            elif c.get("seen"):
+                voices.append(f"The shot is seen from the camera position of {pics[0]}: the same place with the same things in it.")
         if style == "ideogram" and not sheets and any((c.get("looks") or {}).get(v) in main_of(c) for v in ("four", "sheet", "angles")) and pics:      # else it copies the sheet beside the picture that was asked for
             voices.append(f"{src[:1].upper()}{src[1:]} {'is' if len(pics) == 1 else 'are'} only a reference sheet that shows one and the same {'object' if c.get('kind') else 'person'} several times. Make one single continuous picture, not a collage: "
                           f"{'the object' if c.get('kind') else 'this person'} is in it exactly once, and no panel, portrait or white background of the sheet appears.")
@@ -146,8 +152,9 @@ class Shelf:
                 continue
         return sorted(out, key=lambda c: c.get("name", ""))
 
-    def save(self, c: dict, absolute: Callable[[str], str]) -> dict:
-        """A character that came from the shelf, or was put there before, updates its own entry."""
+    def save(self, c: dict, absolute: Callable[[str], str], built: tuple[dict, Path] | None = None) -> dict:
+        """A character that came from the shelf, or was put there before, updates its own entry. built: a place's 3D set and its folder in the project; the large file is
+        left out, it is built again where it is needed. A model of the user's own goes along whole."""
         sid = c.get("shelf") or secrets.token_hex(5)
         folder, new = self.root / sid, self.root / f"{sid}.new"
         shutil.rmtree(new, ignore_errors=True)
@@ -165,6 +172,13 @@ class Shelf:
         kept = {"id": sid, "name": c["name"], "desc": c.get("desc", ""), "refs": [x for x in names.values() if x], "main": [names[f] for f in main_of(c) if names.get(f)],
                 "voice": copy(c.get("voice", "")), "refmods": [{**m, **({"of": [names.get(f) or f for f in m["of"]]} if m.get("of") else {})} for m in c.get("refmods") or []],
                 **{k: c[k] for k in MADE_FROM if c.get(k)}}
+        if built:
+            s, home = built
+            kept["set"] = {k: v for k, v in s.items() if k not in ("id", "created", "blend")}
+            if (home / s["built"]).is_dir():
+                shutil.copytree(home / s["built"], new / "set" / s["built"], ignore=shutil.ignore_patterns("*.blend", "*.blend1", "from"))
+            if s.get("source") and (home / "source.blend").is_file():
+                shutil.copy2(home / "source.blend", new / "set" / "source.blend")
         (new / "character.json").write_text(json.dumps(kept, ensure_ascii=False, indent=1), encoding="utf-8")
         if folder.exists():
             shutil.rmtree(folder)

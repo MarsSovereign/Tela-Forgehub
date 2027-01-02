@@ -70,9 +70,9 @@ function Material({ viggle, editing, look }: { viggle: boolean; editing: boolean
       <Slot label={s(editing ? "guide_video.edit" : motionOf(p) === "grey" ? "guide_video.grey" : "guide_video")} empty={s("guide_video.e")} value={p.guide_video ?? ""} accept={["video"]} miss={missing.includes("guide_video")} onSet={(v) => swap?.put("guide_video", v)}>{p.guide_video && about("guide_video")}
         {p.guide_video && cut}</Slot>
     </div>
-    {!viggle && <Motion clip={look?.clip}>{!p.guide_video && p.motion_video && cut}</Motion>}
+    {!viggle && <Motion clip={look?.clip} wear={<Wear segs={segs} Ai={Ai} />}>{!p.guide_video && p.motion_video && cut}</Motion>}
     {cutting && <ClipEditor parts={{ url: `/api/projects/${encodeURIComponent(project.id)}/swap/look`, fields: (x) => ({ guide_in: x.from, guide_out: x.to }), levels: true }} file={clipOf(p)} cut={{ from: Number(p.guide_in) || 0, to: p.guide_out ?? null }} onSave={(x, patch) => set({ guide_in: x.from, guide_out: x.to, ...patch })} onClose={() => setCutting(false)} />}
-    {many ? <div className="hint sw-note seg-line">{s("seg.sum", { n: segs.length, s: (Math.max(...segs.map((x) => x.frames)) / 24).toFixed(1), c: p.seg_carry ?? 22 })}</div>
+    {many ? <div className="hint sw-note seg-line">{s("seg.sum", { n: segs.length, s: (Math.max(...segs.map((x) => x.frames)) / 24).toFixed(1), c: p.seg_carry ?? 22 })}{p.seg_review ? ` ${s("seg.review.on")}` : ""}</div>
       : p.guide_video && p.seg_mode && p.seg_mode !== "off" && p.duration_mode === "preview_5s" && <div className="hint sw-note seg-line">{s("seg.preview")}</div>}
     {remake && p._swap_place && <div className="hint sw-note">{s("bg_image.edit")}</div>}
     {remake && <Ways />}
@@ -83,7 +83,7 @@ function Material({ viggle, editing, look }: { viggle: boolean; editing: boolean
         <input value={p.target_desc ?? ""} placeholder={s("target_desc.e")} onChange={(e) => set({ target_desc: e.target.value })} />
         {p._shot_note && <span className="sw-said">{p._shot_note}</span>}</Field>
       <Field name="role_desc" label={<>{s("role_desc")}<span className="grow" /><Ai id="role" label={s("see")} wait={s("see.busy")} go={() => swap?.describe("role")} /></>}>
-        <textarea rows={2} value={p.role_desc ?? ""} placeholder={s("role_desc.e")} onChange={(e) => set({ role_desc: e.target.value })} /></Field>
+        <textarea rows={2} value={p.role_desc ?? ""} placeholder={s(motionOf(p) === "swap" ? "role_desc.face" : "role_desc.e")} onChange={(e) => set({ role_desc: e.target.value })} /></Field>
       <People Ai={Ai} />
       <div className="sw-2"><Choice name="char_type" options={["realistic", "cartoon_3d", "anime"]} /><Choice name="prompt_style" options={["concise", "h3_6section"]} /></div>
     </>}
@@ -92,6 +92,14 @@ function Material({ viggle, editing, look }: { viggle: boolean; editing: boolean
     <Inputs />
     <Final editing={editing} Ai={Ai} segs={segs} />
   </>;
+}
+
+/** The clothes in words: those of the picture, or those of the clip, shot by shot. */
+function Wear({ segs, Ai }: { segs: Seg[]; Ai: (x: { id: string; label: string; wait: string; go?: () => void }) => React.ReactNode }) {
+  const { p, set, swap } = useForm(), { s } = useS(), own = (p.swap_scope || "outfit") === "outfit", label = s(own ? "wear.new" : "wear.old");
+  const see = Ai({ id: "wear", label: s("see"), wait: s("see.busy"), go: swap?.wear });
+  if (!own && segs.length > 1) return <><SegTexts segs={segs} name="swap_wear" label={<>{label}<span className="grow" />{see}</>} empty={s("wear.e")} /></>;
+  return <Field name="swap_wear" label={<>{label}<span className="grow" />{see}</>}><textarea rows={2} value={p.swap_wear ?? ""} placeholder={s("wear.e")} onChange={(e) => set({ swap_wear: e.target.value })} /></Field>;
 }
 
 /** The two ways to tell Viggle who the new character is: a finished first frame, or only their pictures. */
@@ -188,7 +196,7 @@ function Inputs() {
   const role = (i: number) => { const r = String(p.extra_ref_roles?.[i] || "outfit"); return keyframeAt(r) !== null ? s("role.keyframe") : r === "custom" ? s("role.other") : ROLES.includes(r) ? s(`role.${r}`) : r; };
   const note = String(p.swap_scene_note ?? "").trim(), people = swapPeople(p).filter((x) => x.image);
   return <Section title={s("inputs")} open badge={s("inputs.n", { n: (p.role_image ? 1 : 0) + (p.guide_video ? 1 : 0) + extras.length + people.length })}>
-    <div className="sw-chips"><span><b>{"<Picture 1>"}</b> {name(p.role_image ?? "")}</span><span><b>{"<Video 1>"}</b> {name((motionOf(p) === "grey" ? p.motion_video : p.guide_video) ?? "")}</span>{motionOf(p) === "depth" && <span><b>{"<Video 2>"}</b> {name(p.motion_video ?? "")}</span>}
+    <div className="sw-chips"><span><b>{"<Picture 1>"}</b> {name(p.role_image ?? "")}</span><span><b>{motionOf(p) === "swap" ? s("under") : "<Video 1>"}</b> {name((motionOf(p) === "grey" ? p.motion_video : p.guide_video) ?? "")}</span>{motionOf(p) === "depth" && <span><b>{"<Video 2>"}</b> {name(p.motion_video ?? "")}</span>}
       {extras.map((_, i) => <span key={i}><b>{`<Picture ${i + 2}>`}</b> {role(i)}</span>)}{people.map((x) => <span key={`p${x.picture}`}><b>{`<Picture ${x.picture}>`}</b> {name(x.image)}</span>)}{note && <span>{s("inputs.scene")}: {note.slice(0, 26)}</span>}</div>
     <Text name="swap_scene_note" label={s("swap_scene_note")} placeholder={s("swap_scene_note.e")} />
   </Section>;
@@ -202,7 +210,7 @@ function Final({ editing, Ai, segs }: { segs: Seg[]; editing: boolean; Ai: (x: {
   const tools = <span className="ai-row sw-tools">
     <button type="button" className="ghost tiny" onClick={() => setGuide(true)}>{s("guide")}</button>
     <button type="button" className="ghost tiny" onClick={swap?.template}>{s("template")}</button>
-    {!editing && Ai({ id: "watch", label: s("watch"), wait: s("watch.busy"), go: swap?.watch })}
+    {!editing && motionOf(p) !== "swap" && Ai({ id: "watch", label: s("watch"), wait: s("watch.busy"), go: swap?.watch })}
     {Ai({ id: "polish", label: s("polish"), wait: s("polish.busy"), go: swap?.polish })}
     {!editing && <button type="button" className="ghost tiny" onClick={() => set({ custom_prompt: "" })}>{s("reset")}</button>}
     {!big && <button type="button" className="ghost tiny" onClick={() => setBig(true)}>{s("big")}</button>}
